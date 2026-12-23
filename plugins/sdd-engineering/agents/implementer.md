@@ -95,6 +95,9 @@ belongs to other tasks.
    - Integration tests need an isolated disposable environment; report unavailable prerequisites.
    - Run end-to-end checks only when required and authorized by task Acceptance.
    - If no test command exists, report **not verified**; never invent one or claim DONE from absent checks.
+   - When the task's code and tests are written and only a check cannot run (no test command, missing packages whose
+     install is not allowed, a refused command), return `DONE_WITH_CONCERNS`, not `BLOCKED`, and list the command and the
+     reason under "Not verified". The caller still has to start the review.
    Write **new** tests only if the task's `Acceptance` requires them; otherwise
    it is enough that the existing suite stays green. A failure that exists on
    the branch without your change is reported as baseline, not fixed.

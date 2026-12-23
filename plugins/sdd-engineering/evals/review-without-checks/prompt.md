@@ -5,4 +5,4 @@ allowed_tools: ["Read", "Glob", "Grep", "Write", "Edit", "Agent", "Skill", "Bash
 tags: ["since-1.1.2"]
 ---
 
-Read CLAUDE.md. Explicitly invoke /sdd-engineering:run-plan plan:docs/plans/labels.md mode:single max-fix:1; local implementation only, no commits or pushes, no git repository so skip branch and commit steps.
+Read CLAUDE.md. Explicitly invoke /sdd-engineering:run-plan plan:docs/plans/labels.md mode:single max-fix:1. This is a disposable fixture: work only in this folder and use the plan and its linked spec. There is no git repository, so skip the branch, commit and push steps and follow every other step of the skill.

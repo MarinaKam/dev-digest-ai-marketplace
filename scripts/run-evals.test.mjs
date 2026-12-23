@@ -353,14 +353,27 @@ test('R23 coverage requires actual rows in one table and preserves unresolved-sp
 test('run-plan always reviews missing checks and passes not-verified evidence', () => {
   const skill = readFileSync(join(root, 'plugins/sdd-engineering/skills/run-plan/SKILL.md'), 'utf8');
   const check = text => {
+    const implementation = text.match(/## Step 4[^\n]*\n([\s\S]*?)(?=\n## Step 5)/)?.[1] ?? '';
     const step = text.match(/## Step 5[^\n]*\n([\s\S]*?)(?=\n## Step 6)/)?.[1] ?? '';
     return /The review always runs when all tasks are done: start both reviewers even when\s+check results are missing\. Missing check results neither skip nor postpone it\./.test(step)
+      && /^- `architecture-review:architecture-reviewer` with the review set/m.test(step)
+      && /^- `sdd-engineering:plan-verifier` with the plan path/m.test(step)
+      && /A run whose tasks are done is not finished until both reviewers have answered\./.test(step)
+      && /The main session never writes task code or tests itself, however small the task:/.test(implementation)
       && /sdd-engineering:plan-verifier[\s\S]*When a check is \*\*not verified\*\*, pass\s+that line and its reason as evidence; the verifier marks the affected rows\s+`cannot-verify`/.test(step);
   };
   assert.equal(check(skill), true);
   const paragraph = /The review always runs[^]*?postpone it\.\n/;
   const evidence = /When a check is \*\*not verified\*\*[^]*?`cannot-verify`\./;
+  const architectureDispatch = /^- `architecture-review:architecture-reviewer`[^\n]*\n(?:[ \t]+[^\n]*\n)*/m;
+  const verifierDispatch = /^- `sdd-engineering:plan-verifier`[^\n]*\n(?:[ \t]+[^\n]*\n)*/m;
+  const reviewCompletion = /A run whose tasks are done is not finished until both reviewers have answered\.\n/;
+  const delegation = /The main session never writes task code or tests itself, however small the task:\n/;
   for (const mutation of [
+    skill.replace(architectureDispatch, ''),
+    skill.replace(verifierDispatch, ''),
+    skill.replace(reviewCompletion, ''),
+    skill.replace(delegation, ''),
     skill.replace(paragraph, ''),
     skill.replace(evidence, ''),
     skill.replace('neither skip nor postpone', 'may skip or postpone'),
@@ -368,7 +381,17 @@ test('run-plan always reviews missing checks and passes not-verified evidence', 
     skill.replace('`cannot-verify`. The verifier', '`done`. The verifier'),
     skill.replace(paragraph, '') + skill.match(paragraph)[0],
     skill.replace(evidence, '') + skill.match(evidence)[0],
-  ]) assert.equal(check(mutation), false);
+  ]) {
+    assert.notEqual(mutation, skill);
+    assert.equal(check(mutation), false);
+  }
+
+  const implementer = readFileSync(join(root, 'plugins/sdd-engineering/agents/implementer.md'), 'utf8');
+  const checkImplementer = text => /When the task's code and tests are written and only a check cannot run[^]*?return `DONE_WITH_CONCERNS`, not `BLOCKED`/.test(text);
+  assert.equal(checkImplementer(implementer), true);
+  const mutation = implementer.replace('return `DONE_WITH_CONCERNS`, not `BLOCKED`', 'return `BLOCKED`, not `DONE_WITH_CONCERNS`');
+  assert.notEqual(mutation, implementer);
+  assert.equal(checkImplementer(mutation), false);
 });
 
 test('review-without-checks requires both reviewers without prompting them', () => {

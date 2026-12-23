@@ -3,6 +3,8 @@
 ## 1.1.2 - 2026-12-23
 
 - Always start both run-plan reviewers after tasks finish, passing unavailable checks as not-verified evidence and reporting affected acceptance criteria.
+- The implementer returns `DONE_WITH_CONCERNS`, not `BLOCKED`, when the work is finished and only a check cannot run.
+- State that the main session delegates every task and that a run is not finished without both reviewers.
 - Add a review-without-checks eval and static regression coverage.
 
 ## 1.1.1 - 2026-12-22

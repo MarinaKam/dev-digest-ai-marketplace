@@ -114,6 +114,9 @@ Establish isolated test resources before running any check. Record what fails. E
 
 ## Step 4 — implement
 
+The main session never writes task code or tests itself, however small the task:
+every task goes to an `sdd-engineering:implementer`.
+
 A **wave** is the set of tasks whose `Depends-on` are all done.
 
 - **multi-agent:** one `sdd-engineering:implementer` per task of the wave, all in one message;
@@ -147,6 +150,7 @@ with the command and the reason, and the run continues to Step 5.
 
 The review always runs when all tasks are done: start both reviewers even when
 check results are missing. Missing check results neither skip nor postpone it.
+A run whose tasks are done is not finished until both reviewers have answered.
 
 The **review set** = `git diff --name-only <base>` plus untracked files, minus
 the files changed before the run. In one message:
