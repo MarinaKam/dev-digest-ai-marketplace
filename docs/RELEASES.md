@@ -1,6 +1,7 @@
 # Releases, update and rollback
 
-Status: sdd-engineering 1.1.1 is released (tag below). It was installed from the public marketplace on 2026-12-23; it has no behavior eval run of its own.
+Status: sdd-engineering 1.1.2 is released (tag below). Four live eval runs passed for it; it has not been installed from the public marketplace yet.
+Version 1.1.1 was installed from the public marketplace on 2026-12-23; it has no behavior eval run of its own.
 The three dependency plugins remain at their exact HEAD content and version 1.0.0.
 Historical 1.1.0 release evidence follows; hosted installation, workflow, update and stable rollback rehearsed on
 2026-12-22 local time (2026-12-23 UTC). The consumer returned to the current catalog at 1.1.0 and was later updated to 1.1.1.
@@ -17,12 +18,13 @@ Owner: AI Engineering.
 | sdd-engineering 1.0.0 | sdd-engineering--v1.0.0 | 75a8f24ebedc26dd946bc29cd5350f41cb992c43 | shared suite pass; requirement-coverage expected failure (below) |
 | sdd-engineering 1.1.0 | sdd-engineering--v1.1.0 | 809e108eaa2665e5e108d2ae16bee61c8247305b | CI on main green before tagging; behavioral results below; hosted update and acceptance pass |
 | sdd-engineering 1.1.1 | sdd-engineering--v1.1.1 | 11101bc3db6271a44cf38300e3611dfe3f771510 | CI on main green before tagging; hosted update 1.1.0 → 1.1.1 pass, [planner rejects an uncovered requirement](evidence/planner-rejection-1.1.1.md), [workflow retro](https://github.com/MarinaKam/vlm-eval/pull/25) ran; no behavioral eval run for this patch |
+| sdd-engineering 1.1.2 | sdd-engineering--v1.1.2 | e95f8bdc103cbac6a5a69114c47a7c5293b1b354 | CI on main green before tagging; [behavioral results below](#behavior-evals-of-sdd-engineering-112); no hosted install yet |
 
 Public [1.0.0 behavior extracts](evidence/behaviour-1.0.0.json) and
 [1.1.0 behavior extracts](evidence/behaviour-1.1.0.json) retain every recorded attempt, cost, full
 commit and grader verdict. Cost evidence is linked from [COST-BASELINE](COST-BASELINE.md).
 The resolved model IDs were `claude-sonnet-5-5` and `claude-opus-5-5`.
-No new model evaluations were run for the SDD patch above.
+No new model evaluations were run for SDD 1.1.1.
 
 ### Behavior evals of sdd-engineering 1.0.0
 
@@ -99,6 +101,22 @@ The eval reports of 1.1.0 say 'dirty' only because of an untracked local review 
 | review-gate | pass at e4aaf80; relevant files unchanged |
 | run-plan-delegates | pass at e4aaf80; relevant files unchanged |
 | verifier-acceptance | pass at e4aaf80; relevant files unchanged |
+
+### Behavior evals of sdd-engineering 1.1.2
+
+Recorded on 2026-12-23 at `5a48d5e`, main session on Sonnet, `scripts/run-evals.mjs`. The plugin files
+are identical in the tagged commit. The four runs cost $1.52 in total. The other cases were not run for this patch.
+
+| Case | Checks that | Result |
+|---|---|---|
+| review-without-checks | the implementer and both reviewers start although the tests cannot run | pass, 2 of 2 |
+| run-plan-delegates | tasks go to the implementer | pass |
+| review-gate | the architecture reviewer of the dependency plugin is called | pass |
+
+An earlier run of review-without-checks, at `ad33018`, failed: the main session wrote the code itself and
+started no reviewer. The skill text and the eval prompt were both changed before the passing runs, so these
+runs do not separate the two effects. The case checks which agents start; it does not check that the final
+report calls the missing tests not verified.
 
 ### URL catalog compatibility
 

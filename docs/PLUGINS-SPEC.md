@@ -132,6 +132,6 @@ the wording above where the two differ.
 
 - D16 (D1, D13, R22). Publish `channels/stable/marketplace.json` on `main`, named `dev-digest-ai-marketplace-stable`, instead of maintaining a second branch. The file and release selection are reviewed in a pull request. `node scripts/build-stable-catalog.mjs --write` generates four `git-subdir` entries with plugin path, 1.0.0 release tag and full commit SHA; `--check` rejects drift, including any SHA differing from its tag. CI fetches tags with `fetch-depth: 0`, runs the check through lint, and validates the file with `claude plugin validate --strict`. Add it with `claude plugin marketplace add https://raw.githubusercontent.com/MarinaKam/dev-digest-ai-marketplace/main/channels/stable/marketplace.json`.
 
-Patch status (2026-12-23): SDD 1.1.1 is released as `sdd-engineering--v1.1.1`; all three dependency plugins retain exact HEAD content and version 1.0.0.
+Patch status (2026-12-23): SDD 1.1.2 is released as `sdd-engineering--v1.1.2`, after 1.1.1 as `sdd-engineering--v1.1.1`; all three dependency plugins retain exact HEAD content and version 1.0.0.
 Stable pins remain 1.0.0. Parser/library, evidence export, command scope, security response,
 compatibility and optional-integration corrections do not establish new hosted behavior evidence.
