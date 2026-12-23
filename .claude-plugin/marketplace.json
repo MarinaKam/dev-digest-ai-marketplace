@@ -1,0 +1,31 @@
+{
+  "name": "dev-digest-ai-marketplace",
+  "owner": {
+    "name": "AI Engineering"
+  },
+  "metadata": {
+    "description": "Reusable engineering workflows for Claude Code."
+  },
+  "plugins": [
+    {
+      "name": "engineering-paved-path",
+      "source": "./plugins/engineering-paved-path",
+      "description": "Practical skills for TypeScript, web applications, data and testing."
+    },
+    {
+      "name": "research-tools",
+      "source": "./plugins/research-tools",
+      "description": "Read-only research with cited evidence."
+    },
+    {
+      "name": "architecture-review",
+      "source": "./plugins/architecture-review",
+      "description": "Review changed files against written repository architecture rules."
+    },
+    {
+      "name": "sdd-engineering",
+      "source": "./plugins/sdd-engineering",
+      "description": "Turn a feature brief into a spec, plan, implementation and verified review."
+    }
+  ]
+}

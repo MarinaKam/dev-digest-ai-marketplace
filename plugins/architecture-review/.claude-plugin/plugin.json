@@ -1,0 +1,19 @@
+{
+  "name": "architecture-review",
+  "version": "1.0.0",
+  "description": "Review changed files against written repository architecture rules.",
+  "author": {
+    "name": "AI Engineering"
+  },
+  "license": "MIT",
+  "keywords": [
+    "engineering",
+    "architecture"
+  ],
+  "dependencies": [
+    {
+      "name": "engineering-paved-path",
+      "version": "^1.0.0"
+    }
+  ]
+}

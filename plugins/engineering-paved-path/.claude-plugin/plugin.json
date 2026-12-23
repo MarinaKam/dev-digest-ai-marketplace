@@ -1,0 +1,13 @@
+{
+  "name": "engineering-paved-path",
+  "version": "1.0.0",
+  "description": "Practical skills for TypeScript, web applications, data and testing.",
+  "author": {
+    "name": "AI Engineering"
+  },
+  "license": "MIT",
+  "keywords": [
+    "engineering",
+    "engineering"
+  ]
+}
