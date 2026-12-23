@@ -298,6 +298,17 @@ Who has the problem, what it is today (with sources), why now.
 - US-1: As <role>, I want <action> so that <value>.
 Only when they clarify behaviour; each one is covered by at least one AC.
 
+## Requirement coverage
+| Requirement | Mandatory | Acceptance criteria |
+| --- | --- | --- |
+| REQ-1: <requirement> | yes / no | AC-1 / uncovered |
+
+Include one row per requirement from the brief or spec, with a stable REQ-n ID.
+Finish the spec only when every mandatory requirement maps to at least one
+existing AC ID that checks it. Otherwise keep Status as Draft (`draft`), mark
+its row `uncovered`, and add a [NEEDS CLARIFICATION] question naming that
+requirement in Open questions. Existing specs without this table remain readable.
+
 ## Acceptance criteria (EARS)
 - AC-1: WHEN <trigger>, the system shall <response>.
   Observable: <how a test or a person sees it: a response field, a UI state,
@@ -418,6 +429,7 @@ Folder choice: <why this folder>
 Sources read: <list>
 Accepted proposals: <list> | Rejected: <list>
 Open questions left inline: <count, list>
+Uncovered requirements: <REQ-n and description for each, or "none">
 Outside my file, for the main session: <README index line, superseded spec, other — or "none">
 Next: sdd-engineering:implementation-planner with <path>
 ```

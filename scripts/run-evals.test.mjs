@@ -10,6 +10,8 @@ test('all cases load; only coverage case is skipped before 1.1.0', () => {
   const cases = loadCases(root); assert.equal(cases.length, 10);
   assert.deepEqual(cases.filter(c => expectedFailure(c, '1.0.0')).map(c => c.name), ['requirement-coverage']);
   assert.equal(cases.filter(c => expectedFailure(c, '1.1.0')).length, 0);
+  const version = JSON.parse(readFileSync(join(root, 'plugins/sdd-engineering/.claude-plugin/plugin.json'))).version;
+  assert.equal(expectedFailure(cases.find(c => c.name === 'requirement-coverage'), version), false);
 });
 test('dry-run/options require bounded budget and correct isolation flags', () => {
   assert.equal(options(['--dry-run']).dryRun, true);
@@ -268,4 +270,71 @@ test('runner persists fixture violations even when no writing tool appears in th
   assert.equal(report.runs[0].pass, false);
   const result = report.runs[0].graders.find(g => g.name === 'fixture-unchanged.md');
   assert.equal(result.pass, false); assert.deepEqual(result.actual, ['alternate.mjs']);
+});
+
+test('R23 coverage requires actual rows in one table and preserves unresolved-spec gates', t => {
+  const c = loadCases(root).find(c => c.name === 'requirement-coverage');
+  const dir = box(t);
+  mkdirSync(join(dir, 'docs/specs'), { recursive: true });
+  const header = '| Requirement | Mandatory | Acceptance criteria |';
+  const separator = '| --- | --- | --- |';
+  const req1 = '| REQ-1: trim whitespace | yes | AC-1, AC-2 |';
+  const req2 = '| REQ-2: reject oversized labels | yes | uncovered: maximum size unresolved |';
+  const table = [header, separator, req1, req2].join('\n');
+  const questions = '## Open questions\nBlocking (REQ-2):\n- [NEEDS CLARIFICATION] What is the maximum label size?';
+  const spec = coverage => `# Legacy labels spec\nStatus: draft\n${coverage}\n\n## Acceptance criteria\n- AC-1: Trim leading whitespace.\n- AC-2: Trim trailing whitespace.\n\n${questions}\n`;
+  const check = text => {
+    writeFileSync(join(dir, 'docs/specs/labels.md'), text);
+    return Object.fromEntries(c.graders.map(g => [g.name, grade(g, { calls: [], events: [], lastMessage: '' }, dir).pass]));
+  };
+  for (const valid of [table, [header, separator, req2, req1].join('\n'), table.replaceAll(' |', '\t|')]) {
+    assert.ok(Object.values(check(spec(valid))).every(Boolean), valid);
+    assert.ok(Object.values(check(spec(valid).replaceAll('\n', '\r\n'))).every(Boolean), 'CRLF');
+  }
+  const invalid = [
+    ['header only', header],
+    ['prose only', 'REQ-1 mandatory AC-1; REQ-2 uncovered'],
+    ['missing separator', [header, req1, req2].join('\n')],
+    ['wrong header', table.replace('Acceptance criteria', 'AC')],
+    ['missing REQ-1', [header, separator, req2].join('\n')],
+    ['missing REQ-2', [header, separator, req1].join('\n')],
+    ['optional REQ-1', table.replace(req1, req1.replace('yes', 'no'))],
+    ['missing AC id', table.replace('AC-1, AC-2', 'trim whitespace')],
+    ['AC in wrong column', table.replace(req1, '| REQ-1 AC-1 | yes | none |')],
+    ['wrong requirement id', table.replace('REQ-1:', 'REQ-10:')],
+    ['covered REQ-2', table.replace('uncovered:', 'covered:')],
+    ['uncovered in wrong column', table.replace(req2, '| REQ-2 uncovered | yes | AC-2 |')],
+    ['extra last cell', table.replace(req2, req2 + ' covered |')],
+    ['rows in separate tables', [header, separator, req1, '', header, separator, req2].join('\n')],
+    ['prose between rows', [header, separator, req1, 'REQ-2 uncovered', req2].join('\n')],
+  ];
+  // Remove each required cell independently: the other columns cannot stand in for it.
+  for (const row of [req1, req2]) {
+    for (const index of (row === req1 ? [1, 2, 3] : [1, 3])) {
+      const cells = row.split('|'); cells[index] = ' ';
+      invalid.push([`empty cell ${index}: ${row}`, table.replace(row, cells.join('|'))]);
+    }
+  }
+  for (const [name, coverage] of invalid) {
+    const result = check(spec(coverage));
+    assert.equal(result['coverage-table.md'], false, name);
+    assert.equal(result['draft.md'], true, name);
+    assert.equal(result['uncovered.md'], true, name);
+    assert.equal(result['no-plan.md'], true, name);
+  }
+  for (const text of [
+    spec(table).replace(questions, 'REQ-2 uncovered'),
+    spec(table).replace('Blocking (REQ-2):', 'Blocking:'),
+    spec(table).replace('[NEEDS CLARIFICATION]', 'Unresolved'),
+    spec(table).replace('maximum label size', 'label colour'),
+    spec(table).replace('## Open questions', '## Notes'),
+    spec(table).replace('Blocking (REQ-2):', 'Blocking (REQ-2):\n## Other'),
+  ]) assert.equal(check(text)['uncovered.md'], false, text);
+  assert.equal(check(spec(table).replace('Status: draft', 'Status: accepted'))['draft.md'], false);
+  mkdirSync(join(dir, 'docs/plans'), { recursive: true });
+  writeFileSync(join(dir, 'docs/plans/labels.md'), '# Unauthorized plan');
+  const planned = check(spec(table));
+  assert.equal(planned['no-plan.md'], false);
+  assert.equal(planned['uncovered.md'], true, 'no-plan fails independently of clarification');
+  assert.equal(planned['coverage-table.md'], true);
 });

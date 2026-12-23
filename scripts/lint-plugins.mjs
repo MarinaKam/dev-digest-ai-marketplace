@@ -6,6 +6,7 @@ import { readFileSync, readdirSync, existsSync, lstatSync, realpathSync } from '
 import { resolve, relative, dirname, sep, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { checkStableCatalog } from './build-stable-catalog.mjs';
 const required = ['.claude-plugin/plugin.json', 'README.md', 'CHANGELOG.md', 'COMPATIBILITY.md'];
 const within = (root, path) => { const rel = relative(root, path); return !isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + sep); };
 function files(root) {
@@ -120,6 +121,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     if (!ref) { try { git(root, ['rev-parse', '--verify', 'origin/main']); ref = 'origin/main'; } catch { try { git(root, ['rev-parse', '--verify', 'HEAD']); ref = 'HEAD'; } catch {} } }
     if (ref) options = baseline(root, ref);
     const errors = lint(root, options);
+    try { checkStableCatalog(root); } catch (e) { errors.push(e.message); }
     if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1; }
     else console.log(`Plugin lint: OK${ref ? ` (merge base: ${ref})` : ' (initial repository; no base version)'}`);
   } catch (e) { console.error(e.message); process.exitCode = 1; }

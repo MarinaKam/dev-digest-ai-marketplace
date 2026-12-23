@@ -45,7 +45,12 @@ Installing sdd-engineering brings the three dependencies. Each version is a git 
 
 Record all four versions after an update. Rollback removes the consumer and dependencies,
 adds the separately published stable catalog, then installs and reloads from it.
-The stable catalog is created only after real release SHAs exist; do not assume it is available yet.
+The stable channel is the reviewed [`channels/stable/marketplace.json`](channels/stable/marketplace.json)
+file on `main`, with four 1.0.0 tag and commit pins. After the catalog pull request is merged, add it from your shell:
+
+```sh
+claude plugin marketplace add https://raw.githubusercontent.com/MarinaKam/dev-digest-ai-marketplace/main/channels/stable/marketplace.json
+```
 Follow [the release and rollback steps](docs/RELEASES.md).
 
 ## Develop

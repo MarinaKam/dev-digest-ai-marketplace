@@ -8,3 +8,4 @@ evals-results/
 .env
 .env.*
 .DS_Store
+.claude/.pr-self-review.json

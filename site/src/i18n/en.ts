@@ -1,3 +1,4 @@
+const stableAdd = '/plugin marketplace add https://raw.githubusercontent.com/MarinaKam/dev-digest-ai-marketplace/main/channels/stable/marketplace.json';
 const marketplaceAdd = '/plugin marketplace add MarinaKam/dev-digest-ai-marketplace';
 
 export const en = {
@@ -26,7 +27,7 @@ export const en = {
   startIntro: 'Run these commands in Claude Code. Install a plugin after adding the marketplace.',
   choosePlugin: 'Choose a plugin', update: 'Update', rollback: 'Roll back through the stable channel',
   updateHint: 'Refresh the catalog, then update the installed plugin and reload Claude Code.',
-  rollbackHint: 'Remove consumers before dependencies. Do not keep copies from both catalogs enabled. The stable catalog is available after release tags and pinned commits are published. Reinstall dependencies first, reload, and run the smoke eval; record all plugin versions and commits.',
+  rollbackHint: 'Remove consumers before dependencies. Do not keep copies from both catalogs enabled. The stable catalog is a reviewed file on main pinned to the 1.0.0 release tags and commits. Reinstall dependencies first, reload, and run the smoke eval; record all plugin versions and commits.',
   installCommand: (name: string, stable = false) => `/plugin install ${name}@dev-digest-ai-marketplace${stable ? '-stable' : ''}`,
   projectInstall: 'Or install for this project from your shell:',
   projectInstallCommand: (name: string) => `claude plugin install ${name}@dev-digest-ai-marketplace --scope project`,
@@ -35,7 +36,7 @@ export const en = {
   reload: 'Reload Claude Code, then check installed versions with /plugin list.',
   marketplaceAdd,
   marketplaceUpdate: '/plugin marketplace update dev-digest-ai-marketplace',
-  stableAdd: `${marketplaceAdd}#stable`,
+  stableAdd,
   repository: 'https://github.com/MarinaKam/dev-digest-ai-marketplace',
   footer: 'Built from the repository. Installed in Claude Code.', skip: 'Skip to content',
 };
