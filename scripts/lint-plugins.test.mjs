@@ -36,8 +36,8 @@ test('changed version must advance; unchanged code reuses evidence', t => {
   const f = fixture(t); const options = { changed: new Set(['plugins/demo-plugin/README.md']), baseRead: () => JSON.stringify(f.manifest) };
   assert.match(lint(f.root, options).join('\n'), /version bump/);
   assert.deepEqual(lint(f.root, { ...options, changed: new Set() }), []);
-  f.put('plugins/demo-plugin/.claude-plugin/plugin.json', { ...f.manifest, version: '1.0.1' });
-  f.put('plugins/demo-plugin/CHANGELOG.md', '## 1.0.1 - 2026-12-22');
+  f.put('plugins/demo-plugin/.claude-plugin/plugin.json', { ...f.manifest, version: '1.1.1' });
+  f.put('plugins/demo-plugin/CHANGELOG.md', '## 1.1.1 - 2026-12-22');
   assert.deepEqual(lint(f.root, options), []);
 });
 test('shared guard copies cannot drift', t => {
@@ -48,4 +48,36 @@ test('shared guard copies cannot drift', t => {
   f.put('plugins/other-plugin/.claude-plugin/plugin.json', { ...f.manifest, name: 'other-plugin' });
   f.put('plugins/demo-plugin/hooks/agent-guard.mjs', 'one'); f.put('plugins/other-plugin/hooks/agent-guard.mjs', 'two');
   assert.match(lint(f.root).join('\n'), /guard copies differ/);
+});
+
+test('component YAML uses standard lists, quotes and comments with schema validation', t => {
+  const f = fixture(t);
+  const path = 'plugins/demo-plugin/agents/example.md';
+  f.put(path, '---\nname: "example" # name\ndescription: \'A # description\'\ntools:\n  - Read\n  - Grep\n---\nInstructions');
+  assert.deepEqual(lint(f.root), []);
+  for (const fields of ['name: example\nname: example', 'name: [example]', 'name: example\ntools: {Read: true}', 'name: example\nunknown: yes']) {
+    f.put(path, `---\n${fields}\ndescription: Example\n---\nInstructions`);
+    assert.match(lint(f.root).join('\n'), /frontmatter/);
+  }
+});
+
+test('SemVer range expressions and boundaries resolve through the library', t => {
+  const f = fixture(t);
+  for (const [range, succeeds] of [['>=1.0.0 <2', true], ['^0.1.0 || ~1.0.0', true], ['1.x', true], ['>1.0.0', false], ['not-a-range', false], [3, false], [null, false]]) {
+    // Missing references would fail independently; use a distinct dependency to avoid a self-cycle.
+    f.put('.claude-plugin/marketplace.json', { plugins: [{ name: 'demo-plugin', source: './plugins/demo-plugin' }, { name: 'consumer-plugin', source: './plugins/consumer-plugin' }] });
+    for (const file of ['README.md', 'CHANGELOG.md', 'COMPATIBILITY.md']) f.put(`plugins/consumer-plugin/${file}`, readFileSync(join(f.root, 'plugins/demo-plugin', file)));
+    f.put('plugins/consumer-plugin/.claude-plugin/plugin.json', { ...f.manifest, name: 'consumer-plugin', dependencies: [{ name: 'demo-plugin', version: range }] });
+    const errors = lint(f.root);
+    if (succeeds) assert.deepEqual(errors, []);
+    else assert.match(errors.join('\n'), /unresolved dependency/);
+  }
+});
+
+test('public evidence is scanned as well as plugins', t => {
+  const f = fixture(t);
+  for (const value of ['/home/example/private', 'test@example.org', 'sk-' + 'a'.repeat(30)]) {
+    f.put('docs/evidence/example.json', { value });
+    assert.match(lint(f.root).join('\n'), /docs\/evidence\/example.json: private data/);
+  }
 });

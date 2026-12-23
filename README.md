@@ -11,7 +11,7 @@ Owner: AI Engineering. [Browse the catalog](https://marinakam.github.io/dev-dige
 | architecture-review | Read-only review against written repository architecture rules |
 
 ```text
-sdd-engineering@1.1.0
+sdd-engineering@1.1.1
 ├── engineering-paved-path@^1.0.0
 ├── research-tools@^1.0.0
 └── architecture-review@^1.0.0
@@ -20,7 +20,8 @@ sdd-engineering@1.1.0
 
 ## Quick start
 
-Requires Claude Code 2.1.269+ and Node.js 22+. In your target repository:
+See [minimum versions and tested compatibility](docs/PLUGIN-GUIDELINES.md#minimum-versions) for Claude Code and Node.js requirements. In your target repository, start Claude Code and run slash commands inside its session.
+Run commands beginning with `claude` or `npm` in your shell:
 
 ```text
 /plugin marketplace add MarinaKam/dev-digest-ai-marketplace
@@ -39,7 +40,7 @@ Installing sdd-engineering brings the three dependencies. Each version is a git 
 
 ```text
 /plugin marketplace update dev-digest-ai-marketplace
-/plugin update sdd-engineering@dev-digest-ai-marketplace
+/plugin update sdd-engineering@dev-digest-ai-marketplace --scope project
 /reload-plugins
 ```
 
@@ -52,6 +53,26 @@ file on `main`, with four 1.0.0 tag and commit pins. Add it from your shell:
 claude plugin marketplace add https://raw.githubusercontent.com/MarinaKam/dev-digest-ai-marketplace/main/channels/stable/marketplace.json
 ```
 Follow [the release and rollback steps](docs/RELEASES.md).
+
+## Auto-update
+
+Auto-update is off by default for this marketplace. To opt in for the project, merge this entry
+into the target repository's `.claude/settings.json` (preserve its other settings):
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "dev-digest-ai-marketplace": {
+      "source": { "source": "github", "repo": "MarinaKam/dev-digest-ai-marketplace" },
+      "autoUpdate": true
+    }
+  }
+}
+```
+
+Accept the workspace trust dialog, then check `/plugin` → Marketplaces → this marketplace.
+Run `/reload-plugins` to load an updated copy in an existing session.
+See the [official setting reference](https://code.claude.com/docs/en/settings-reference#extraknownmarketplaces).
 
 ## Develop
 

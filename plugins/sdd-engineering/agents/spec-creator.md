@@ -61,7 +61,7 @@ Read `.sdd-engineering.json` at the target repository root once. `specsDir` defa
   query the development database. Observed behaviour comes from the code, the
   supplied read-only exports, and the sources the user gave you.
 - **Helpers are read-only.** `Agent` is for read-only lookups only
-  (`research-tools:researcher` or the built-in `Explore`); never start an agent that writes.
+  (`research-tools:researcher` only); never start an agent that writes.
   The `sdd-engineering:engineering-insights` skill tells you where insights live and their
   format; you only read them, never append.
   `WebFetch` reads a design link or a public doc the user gave you.

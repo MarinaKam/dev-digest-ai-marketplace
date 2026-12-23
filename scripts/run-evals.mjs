@@ -6,22 +6,12 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { spawnSync, execFileSync } from 'node:child_process';
 
+import semver from 'semver';
+import { parseFrontmatter, promptSchema, graderSchema } from './frontmatter.mjs';
+
 export const PLUGINS = ['engineering-paved-path', 'research-tools', 'architecture-review', 'sdd-engineering'];
-// Cases use the native Markdown/frontmatter format with JSON flow values (a YAML subset).
-export function frontmatter(text) {
-  const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
-  if (!m) throw new Error('missing frontmatter');
-  const meta = {};
-  for (const line of m[1].split(/\r?\n/)) {
-    if (!line.trim() || line.startsWith('#')) continue;
-    const pair = line.match(/^([a-z_]+):\s*(.*?)\s*$/);
-    if (!pair || Object.hasOwn(meta, pair[1])) throw new Error(`unsupported or duplicate frontmatter: ${line}`);
-    const value = pair[2];
-    if (/^[\[{"]|^(true|false|null|-?\d)/.test(value)) meta[pair[1]] = JSON.parse(value);
-    else if (value.startsWith("'")) meta[pair[1]] = value.slice(1, -1).replaceAll("''", "'");
-    else meta[pair[1]] = value;
-  }
-  return { meta, body: m[2].trim() };
+export function frontmatter(text, schema = { ...promptSchema, ...graderSchema }) {
+  return parseFrontmatter(text, schema);
 }
 function safePath(root, path) {
   if (typeof path !== 'string' || isAbsolute(path)) throw new Error('relative file path required');
@@ -46,8 +36,8 @@ export function listFiles(root, prefix = '') {
 export function loadCases(root) {
   const base = join(root, 'plugins/sdd-engineering/evals');
   return readdirSync(base, { withFileTypes: true }).filter(e => e.isDirectory() && existsSync(join(base, e.name, 'prompt.md'))).map(e => {
-    const dir = join(base, e.name), prompt = frontmatter(readFileSync(join(dir, 'prompt.md'), 'utf8'));
-    const graders = readdirSync(join(dir, 'graders')).filter(n => n.endsWith('.md')).sort().map(n => ({ name: n, ...frontmatter(readFileSync(join(dir, 'graders', n), 'utf8')) }));
+    const dir = join(base, e.name), prompt = frontmatter(readFileSync(join(dir, 'prompt.md'), 'utf8'), promptSchema);
+    const graders = readdirSync(join(dir, 'graders')).filter(n => n.endsWith('.md')).sort().map(n => ({ name: n, ...frontmatter(readFileSync(join(dir, 'graders', n), 'utf8'), graderSchema) }));
     if (!graders.length) throw new Error(`no graders: ${e.name}`);
     for (const g of graders) {
       if (!['regex', 'tool_used', 'file_exists', 'file_regex', 'fixture_unchanged'].includes(g.meta.type)) throw new Error(`unsupported grader: ${g.meta.type}`);
@@ -63,9 +53,8 @@ export function loadCases(root) {
 export function expectedFailure(c, version) {
   const tags = c.prompt.meta.tags ?? [];
   return tags.some(tag => {
-    const m = tag.match(/^since-(\d+)\.(\d+)\.(\d+)$/); if (!m) return false;
-    const v = version.split('.').map(Number);
-    return (v[0] - +m[1] || v[1] - +m[2] || v[2] - +m[3]) < 0;
+    const since = tag.startsWith('since-') ? tag.slice(6) : null;
+    return Boolean(since && semver.valid(since) && semver.lt(version, since));
   });
 }
 export function parseTrace(text) {

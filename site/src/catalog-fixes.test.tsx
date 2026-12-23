@@ -39,3 +39,13 @@ it('rollback copies the reviewed stable catalog URL', async () => {
   await user.click(within(command.parentElement!).getByRole('button'));
   expect(copy).toHaveBeenCalledWith(expected);
 });
+
+it('all rendered lifecycle commands retain project scope and settings show the opt-in', () => {
+  const { container } = render(<GettingStarted entries={[entry(), entry({ id: 'plugin:sdd-engineering', name: 'sdd-engineering' })]} />);
+  const commands = [...container.querySelectorAll('code')].map(node => node.textContent ?? '').filter(text => /^(?:claude plugin|\/plugin) (?:install|update|uninstall) /.test(text));
+  expect(commands.length).toBeGreaterThan(4);
+  for (const command of commands) expect(command).toMatch(/ --scope project$/);
+  expect(screen.getByText(en.startIntro)).toHaveTextContent('inside Claude Code');
+  expect(screen.getByText(en.autoUpdate)).toHaveTextContent('off by default');
+  expect(JSON.parse(en.autoUpdateSettings).extraKnownMarketplaces['dev-digest-ai-marketplace'].autoUpdate).toBe(true);
+});

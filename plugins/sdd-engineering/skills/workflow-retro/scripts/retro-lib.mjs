@@ -469,8 +469,8 @@ export function render(report, { root = null, home = null } = {}) {
 export const LEDGER_HEADER = [
   '# Workflow retro ledger',
   '',
-  'One line per `/workflow-retro` run, appended by `.claude/skills/workflow-retro/scripts/retro.mjs --ledger`.',
-  'Compare runs of the same workflow to see whether a change to an agent paid off.',
+  'One line per `/workflow-retro` run, appended by `node "${CLAUDE_SKILL_DIR}/scripts/retro.mjs" --ledger`.',
+  'Workflow identifies the repository-relative spec or plan path passed as --label. Compare runs of the same artifact.',
   'Parallelism is the sum of agent active time divided by the workflow window: above 1 the agents overlapped, below 1 the run waited.',
   '',
   '| Date | Workflow | Agents | Total tokens | Cost | Cache % | Resumes | Tool calls | Parallelism | Top recommendation |',

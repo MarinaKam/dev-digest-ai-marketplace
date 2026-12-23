@@ -47,6 +47,20 @@ Local leftovers also include tile.json metadata, caches, generated eval workspac
 evals directory; these are not shipped. workflow-retro scripts, tests and fixtures are shipped because
 the installed skill invokes them. Repository instructions and product specs are not skill content.
 
+## Optional integrations
+
+| Component | Decision | Reason |
+|---|---|---|
+| Product MCP server and its agent tool bindings | not shipped, not enabled | Requires product endpoints, repository state and credentials; consumers must explicitly configure their own integration. |
+| Product review/PR automation, including after-pr-create and push-test-gate hooks | not shipped, not enabled | Can reach Git hosting or product services and acts under the caller's credentials; belongs to the source project. |
+| Model-provider credentials, API configuration and telemetry exporters | not shipped, not enabled | Account access and network destinations belong to the consumer's host configuration, never a portable bundle. |
+| Database connections and production datasets | not shipped, not enabled | Environment-specific access and private data are outside the plugin contract. |
+
+The researcher may use the host's WebSearch/WebFetch tools when permitted, and the explicit run-plan
+workflow can request a push/PR only with `pr:yes`. Those are documented host capabilities, not bundled
+servers or automatically enabled integrations. No MCP server, credential helper or network daemon is
+installed by a passive skill.
+
 ## Imported origins
 
 skills-lock.json supplies these origins; plugin NOTICE keeps each full upstream MIT licence:

@@ -9,7 +9,7 @@ import { entry } from '../fixtures';
 it('copies the exact parent-plugin command and announces success', async () => {
   const user = userEvent.setup(); const copy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
   render(<CopyButton command={entry().installCommand} install />); await user.click(screen.getByRole('button'));
-  expect(copy).toHaveBeenCalledWith('/plugin install architecture-review@dev-digest-ai-marketplace'); expect(screen.getByRole('status')).toHaveTextContent(en.copied);
+  expect(copy).toHaveBeenCalledWith('/plugin install architecture-review@dev-digest-ai-marketplace --scope project'); expect(screen.getByRole('status')).toHaveTextContent(en.copied);
 });
 it('announces clipboard failure', async () => {
   const user = userEvent.setup(); vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));

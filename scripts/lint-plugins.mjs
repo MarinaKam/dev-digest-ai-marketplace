@@ -7,6 +7,9 @@ import { resolve, relative, dirname, sep, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { checkStableCatalog } from './build-stable-catalog.mjs';
+import semver from 'semver';
+import { parseFrontmatter, componentSchema } from './frontmatter.mjs';
+import { assertPublicEvidence } from './export-evidence.mjs';
 const required = ['.claude-plugin/plugin.json', 'README.md', 'CHANGELOG.md', 'COMPATIBILITY.md'];
 const within = (root, path) => { const rel = relative(root, path); return !isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + sep); };
 function files(root) {
@@ -16,16 +19,6 @@ function files(root) {
   });
 }
 function json(path) { return JSON.parse(readFileSync(path, 'utf8')); }
-function matches(version, range) {
-  if (!/^\d+\.\d+\.\d+$/.test(version)) return false;
-  if (!range || range === '*') return true;
-  if (!/^[~^=]?\d+\.\d+\.\d+$/.test(range)) return false;
-  const a = version.split('.').map(Number), b = range.replace(/^[~^=]/, '').split('.').map(Number);
-  const cmp = a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
-  if (range[0] === '^') return cmp >= 0 && a[0] === b[0] && (b[0] !== 0 || (a[1] === b[1] && (b[1] !== 0 || a[2] === b[2])));
-  if (range[0] === '~') return cmp >= 0 && a[0] === b[0] && a[1] === b[1];
-  return cmp === 0;
-}
 export function lint(root, { baseRead, changed = new Set() } = {}) {
   root = realpathSync(root); const errors = []; const fail = (path, message) => errors.push(`${relative(root, path)}: ${message}`);
   let catalog;
@@ -43,7 +36,7 @@ export function lint(root, { baseRead, changed = new Set() } = {}) {
     let manifest;
     try { manifest = json(resolve(dir, '.claude-plugin/plugin.json')); } catch (e) { fail(dir, `manifest: ${e.message}`); continue; }
     if (entry.name !== manifest.name) fail(dir, 'catalog/manifest name mismatch');
-    if (!/^\d+\.\d+\.\d+$/.test(manifest.version ?? '')) fail(dir, 'invalid release version');
+    if (!semver.valid(manifest.version)) fail(dir, 'invalid release version');
     for (const key of ['description', 'author', 'license', 'keywords']) if (!manifest[key]) fail(dir, `missing manifest ${key}`);
     plugins.set(entry.name, { dir, manifest });
     const changelog = resolve(dir, 'CHANGELOG.md');
@@ -56,20 +49,20 @@ export function lint(root, { baseRead, changed = new Set() } = {}) {
       if (/[\u0400-\u04ff]/u.test(text)) fail(path, 'Cyrillic text');
       const rel = relative(dir, path).split(sep).join('/');
       if (/^agents\/[^/]+\.md$/.test(rel) || /^skills\/[^/]+\/SKILL\.md$/.test(rel)) {
-        const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-        const name = match?.[1].match(/^name:\s*([\w-]+)\s*$/m)?.[1];
-        const expected = rel.startsWith('agents/') ? rel.slice(7, -3) : rel.split('/')[1];
-        if (name !== expected) fail(path, 'component name/frontmatter mismatch');
-        if (name) components.add(`${entry.name}:${name}`);
-        if (rel.startsWith('agents/') && /^(hooks|mcpServers|permissionMode):/m.test(match?.[1] ?? '')) fail(path, 'ignored plugin-agent enforcement frontmatter');
+        try {
+          const { meta } = parseFrontmatter(text, componentSchema);
+          const expected = rel.startsWith('agents/') ? rel.slice(7, -3) : rel.split('/')[1];
+          if (meta.name !== expected) fail(path, 'component name/frontmatter mismatch');
+          if (typeof meta.description !== 'string') fail(path, 'component description required');
+          if (meta.name) components.add(`${entry.name}:${meta.name}`);
+        } catch (e) { fail(path, e.message); }
       }
     }
     if (baseRead && [...changed].some(c => c.startsWith(relative(root, dir).split(sep).join('/') + '/'))) {
       const old = baseRead(relative(root, resolve(dir, '.claude-plugin/plugin.json')).split(sep).join('/'));
       if (old) {
         const oldVersion = JSON.parse(old).version;
-        const a = manifest.version.split('.').map(Number), b = oldVersion.split('.').map(Number);
-        if ((a[0]-b[0] || a[1]-b[1] || a[2]-b[2]) <= 0) fail(dir, `changed plugin needs version bump above ${oldVersion}`);
+        if (!semver.valid(manifest.version) || !semver.valid(oldVersion) || !semver.gt(manifest.version, oldVersion)) fail(dir, `changed plugin needs version bump above ${oldVersion}`);
       }
     }
   }
@@ -77,7 +70,8 @@ export function lint(root, { baseRead, changed = new Set() } = {}) {
     for (const dep of manifest.dependencies ?? []) {
       const d = typeof dep === 'string' ? { name: dep } : dep;
       const target = plugins.get(d.name);
-      if (!target || !matches(target.manifest.version, d.version)) fail(dir, `unresolved dependency ${d.name}@${d.version ?? '*'}`);
+      const range = d.version === undefined ? '*' : d.version;
+      if (!target || !(typeof range === 'string' && semver.validRange(range) !== null && semver.satisfies(target.manifest.version, range))) fail(dir, `unresolved dependency ${d.name}@${range}`);
     }
     const visit = (current, seen) => {
       if (seen.has(current)) { fail(dir, `dependency cycle from ${name}`); return; }
@@ -101,6 +95,14 @@ export function lint(root, { baseRead, changed = new Set() } = {}) {
     for (const m of text.matchAll(/\$\{CLAUDE_(PLUGIN_ROOT|SKILL_DIR)\}([^\s"'`)]*)/g)) {
       const base = m[1] === 'PLUGIN_ROOT' ? dir : dirname(path);
       if (!within(dir, resolve(base, '.' + m[2]))) fail(path, 'runtime path escapes plugin');
+    }
+  }
+  const evidence = resolve(root, 'docs/evidence');
+  if (existsSync(evidence)) {
+    if (lstatSync(evidence).isSymbolicLink()) fail(evidence, 'evidence symlink refused');
+    else for (const path of files(evidence)) {
+      if (lstatSync(path).isSymbolicLink()) { fail(path, 'evidence symlink refused'); continue; }
+      try { assertPublicEvidence(readFileSync(path, 'utf8')); } catch (e) { fail(path, e.message); }
     }
   }
   const guards = [...plugins.values()].map(({ dir }) => resolve(dir, 'hooks/agent-guard.mjs')).filter(existsSync);

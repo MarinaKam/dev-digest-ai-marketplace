@@ -59,7 +59,7 @@ Not carried over: product specs, secrets, caches, eval workspaces, `tile.json`, 
 
 ### Checks
 
-- R17. `scripts/lint-plugins.mjs` (Node, no dependencies) fails on: a name that differs between the catalog and the manifest, a missing required file, a dependency or a namespaced reference that does not resolve, a DevDigest-specific string, an absolute home path, a secret-looking string, a link out of the plugin, Cyrillic text, a version without a changelog entry, and a changed plugin without a version bump against the base branch.
+- R17. `scripts/lint-plugins.mjs` (Node, locked `yaml` and `semver` dependencies) fails on: a name that differs between the catalog and the manifest, a missing required file, a dependency or a namespaced reference that does not resolve, a DevDigest-specific string, an absolute home path, a secret-looking string, a link out of the plugin, Cyrillic text, a version without a changelog entry, and a changed plugin without a version bump against the base branch.
 - R18. `.github/workflows/validate.yml` runs on every pull request with separate jobs for the harness checks (`claude plugin validate --strict` on the catalog and each plugin, the lint and its tests) and for the site build. No job calls a model.
 - R19. Behaviour evals use the native `claude plugin eval` format under `plugins/sdd-engineering/evals/`. Cases: spec-creator asks or records the open question and writes no implementation detail; the planner reads the given spec and does not add requirements; the planner refuses without a spec; run-plan hands tasks to the implementer; the review gate calls `architecture-review:architecture-reviewer`; plan-verifier checks acceptance criteria; workflow-retro does not start by itself; an unrelated request does not start the SDD workflow. Deterministic graders first, a judge only where needed.
 
@@ -94,13 +94,13 @@ Status on 2026-12-22 local time (2026-12-23 UTC), with evidence and limits:
 |---|---|---|
 | AC1 | Pass: strict validation, lint and the negative rule tests run on every pull request | [CI](../.github/workflows/validate.yml), [lint rule tests](../scripts/lint-plugins.test.mjs) |
 | AC2 | Observed | [Hosted install and resolved dependencies](RELEASES.md#hosted-rehearsal-evidence) |
-| AC3 | Observed | [Sessions 1–3: spec through acceptance verification](RELEASES.md#hosted-rehearsal-evidence) |
+| AC3 | Partial: implementation observed; original run-plan skipped its review gate, review ran separately | [Sessions 1–3: spec through acceptance verification](RELEASES.md#hosted-rehearsal-evidence) |
 | AC4 | Pass in deterministic tests of the hook, run on every pull request; not provoked in a live session | [Guard tests](../scripts/lint-plugins-guards.test.mjs) |
 | AC5 | Observed: `retro.mjs` ran from the installed 1.1.0 copy in the plugin cache and reported the smoke session of the consumer repository (2 agents, 26 tool calls, 0 failures) | [Hosted rehearsal](RELEASES.md#hosted-rehearsal-evidence) |
 | AC6 | Recorded shared-suite passes; coverage case expected to fail on 1.0.0 and passes on 1.1.0 | [1.0.0 results](RELEASES.md#behavior-evals-of-sdd-engineering-100), [1.1.0 results](RELEASES.md#behavior-evals-of-sdd-engineering-110), including reused unchanged evidence |
-| AC7 | Observed: 1.0.0 → 1.1.0 → stable 1.0.0 | [Session telemetry](RELEASES.md#hosted-rehearsal-evidence) |
-| AC8 | Observed smoke pass on stable 1.0.0 | [Session 4](RELEASES.md#hosted-rehearsal-evidence) |
-| AC9 | Recorded measurements and verdict | [Cost baseline](COST-BASELINE.md#result) |
+| AC7 | Observed: 1.0.0 → 1.1.0 → stable 1.0.0; redacted session captures linked | [Session telemetry](RELEASES.md#hosted-rehearsal-evidence) |
+| AC8 | Observed: smoke check passed on stable 1.0.0, output attached | [Session 4](RELEASES.md#hosted-rehearsal-evidence) |
+| AC9 | Recorded measurements, resolved model IDs and public per-run grader extracts | [Cost baseline](COST-BASELINE.md#result) |
 
 ## 5. Order of delivery
 
@@ -131,3 +131,7 @@ the wording above where the two differ.
 - D15 (R25). Choose conditional skill loading over moving duplicated instructions: the prompt split saves about 4 KB, while frontmatter-preloaded skills weigh 54 KB in `spec-creator` and 44 KB in `implementation-planner` on every run, relevant or not. This targets the larger unconditional context cost while keeping the original prompt instructions together. These sizes motivate the candidate; measured savings and quality remain subject to R24–R26.
 
 - D16 (D1, D13, R22). Publish `channels/stable/marketplace.json` on `main`, named `dev-digest-ai-marketplace-stable`, instead of maintaining a second branch. The file and release selection are reviewed in a pull request. `node scripts/build-stable-catalog.mjs --write` generates four `git-subdir` entries with plugin path, 1.0.0 release tag and full commit SHA; `--check` rejects drift, including any SHA differing from its tag. CI fetches tags with `fetch-depth: 0`, runs the check through lint, and validates the file with `claude plugin validate --strict`. Add it with `claude plugin marketplace add https://raw.githubusercontent.com/MarinaKam/dev-digest-ai-marketplace/main/channels/stable/marketplace.json`.
+
+Local patch status (2026-12-22): SDD 1.1.1 is prepared, not released; all three dependency plugins retain exact HEAD content and version 1.0.0.
+Stable pins remain 1.0.0. Parser/library, evidence export, command scope, security response,
+compatibility and optional-integration corrections do not establish new hosted behavior evidence.

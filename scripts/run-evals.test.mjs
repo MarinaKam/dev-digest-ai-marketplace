@@ -59,6 +59,15 @@ test('frontmatter rejects duplicates; JSON flow values preserve regexes', () => 
   assert.deepEqual(frontmatter('---\ntags: ["smoke"]\n---\nx').meta.tags,['smoke']);
 });
 
+test('YAML block lists, comments and quoted scalars reach the eval schema intact', () => {
+  const parsed = frontmatter('---\n# comment\ntags:\n  - "shared" # inline comment\nallowed_tools:\n  - Read\n  - \'Bash(node --test)\'\nmax_turns: 10 # bounded\n---\nbody');
+  assert.deepEqual(parsed, { meta: { tags: ['shared'], allowed_tools: ['Read', 'Bash(node --test)'], max_turns: 10 }, body: 'body' });
+  assert.equal(frontmatter('---\npattern: "a # b"\n---\nx').meta.pattern, 'a # b');
+  for (const yaml of ['unknown: true', 'tags: shared', 'max_turns: "10"', 'allowed_tools: [Read, 1]', 'tags: []\ntags: []', '- tags', 'target: {source: file, path: x, extra: y}']) {
+    assert.throws(() => frontmatter(`---\n${yaml}\n---\nx`), /frontmatter/);
+  }
+});
+
 test('retro scripts resolve resources after relocation into a cache-like path', async t => {
   const { cpSync } = await import('node:fs');
   const { spawnSync } = await import('node:child_process');

@@ -1,0 +1,245 @@
+{
+  "scenarioFingerprint": "c3cc9383294b17f8974bb1b5e63151629303c2642d8d8aa1c83b6d18a3ba1afd",
+  "runs": [
+    {
+      "case": "cost-spec-and-plan",
+      "run": 1,
+      "pass": true,
+      "expectedFailure": false,
+      "cost": 0.8879945,
+      "commit": "e522a4c3f4352ac2e4380d833d887c332999a766",
+      "graders": [
+        {
+          "name": "no-implementation.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "plan-ac.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "plan-agent.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "plan-source.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "plan.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "spec-ac.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "spec-agent.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "spec.md",
+          "pass": true,
+          "critical": true
+        }
+      ],
+      "usage": {
+        "input_tokens": 30,
+        "output_tokens": 11893,
+        "cache_creation_input_tokens": 127244,
+        "cache_read_input_tokens": 444888
+      },
+      "resolvedModelIds": [
+        "claude-opus-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "modelUsage": {
+        "claude-opus-5-5": {
+          "inputTokens": 18,
+          "outputTokens": 10167,
+          "cacheReadInputTokens": 263247,
+          "cacheCreationInputTokens": 87509,
+          "costUSD": 0.6936064000000001
+        },
+        "claude-sonnet-5-5": {
+          "inputTokens": 12,
+          "outputTokens": 1726,
+          "cacheReadInputTokens": 181641,
+          "cacheCreationInputTokens": 39735,
+          "costUSD": 0.19438809999999998
+        }
+      },
+      "apiCalls": 15,
+      "toolCalls": 19,
+      "durationMs": 109000,
+      "durationBasis": "reconstructed from file timestamps"
+    },
+    {
+      "case": "cost-spec-and-plan",
+      "run": 2,
+      "pass": true,
+      "expectedFailure": false,
+      "cost": 0.8025580999999999,
+      "commit": "e522a4c3f4352ac2e4380d833d887c332999a766",
+      "graders": [
+        {
+          "name": "no-implementation.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "plan-ac.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "plan-agent.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "plan-source.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "plan.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "spec-ac.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "spec-agent.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "spec.md",
+          "pass": true,
+          "critical": true
+        }
+      ],
+      "usage": {
+        "input_tokens": 32,
+        "output_tokens": 13195,
+        "cache_creation_input_tokens": 102741,
+        "cache_read_input_tokens": 533368
+      },
+      "resolvedModelIds": [
+        "claude-opus-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "modelUsage": {
+        "claude-opus-5-5": {
+          "inputTokens": 20,
+          "outputTokens": 11288,
+          "cacheReadInputTokens": 336663,
+          "cacheCreationInputTokens": 59657,
+          "costUSD": 0.5914575999999999
+        },
+        "claude-sonnet-5-5": {
+          "inputTokens": 12,
+          "outputTokens": 1907,
+          "cacheReadInputTokens": 196705,
+          "cacheCreationInputTokens": 43084,
+          "costUSD": 0.21110049999999997
+        }
+      },
+      "apiCalls": 16,
+      "toolCalls": 20,
+      "durationMs": 124000,
+      "durationBasis": "reconstructed from file timestamps"
+    },
+    {
+      "case": "cost-spec-and-plan",
+      "run": 3,
+      "pass": true,
+      "expectedFailure": false,
+      "cost": 0.6837097,
+      "commit": "e522a4c3f4352ac2e4380d833d887c332999a766",
+      "graders": [
+        {
+          "name": "no-implementation.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "plan-ac.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "plan-agent.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "plan-source.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "plan.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "spec-ac.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "spec-agent.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "spec.md",
+          "pass": true,
+          "critical": true
+        }
+      ],
+      "usage": {
+        "input_tokens": 30,
+        "output_tokens": 12984,
+        "cache_creation_input_tokens": 76027,
+        "cache_read_input_tokens": 516196
+      },
+      "resolvedModelIds": [
+        "claude-opus-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "modelUsage": {
+        "claude-opus-5-5": {
+          "inputTokens": 18,
+          "outputTokens": 10955,
+          "cacheReadInputTokens": 292601,
+          "cacheCreationInputTokens": 59236,
+          "costUSD": 0.5738721999999999
+        },
+        "claude-sonnet-5-5": {
+          "inputTokens": 12,
+          "outputTokens": 2029,
+          "cacheReadInputTokens": 223595,
+          "cacheCreationInputTokens": 16791,
+          "costUSD": 0.10983750000000002
+        }
+      },
+      "apiCalls": 15,
+      "toolCalls": 19,
+      "durationMs": 132000,
+      "durationBasis": "reconstructed from file timestamps"
+    }
+  ]
+}

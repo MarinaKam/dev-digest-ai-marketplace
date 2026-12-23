@@ -22,6 +22,7 @@ jobs:
           cache: npm
           cache-dependency-path: site/package-lock.json
       - run: npm ci
+      - run: npm ci
         working-directory: site
       - uses: actions/configure-pages@v5
       - run: node scripts/build-index.mjs
