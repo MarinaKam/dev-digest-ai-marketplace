@@ -109,6 +109,7 @@ This records the supplied installation result, not a new run or proof of the new
 ### Behavior evals of sdd-engineering 1.1.0
 
 Owner-provided results; reused unchanged evidence is identified explicitly.
+The eval reports of 1.1.0 say 'dirty' only because of an untracked local review record (`.claude/.pr-self-review.json`, now ignored); the committed plugin files were the ones loaded.
 
 | Case | Result |
 |---|---|
