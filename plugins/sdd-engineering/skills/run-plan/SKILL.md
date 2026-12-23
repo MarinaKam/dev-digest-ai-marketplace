@@ -4,7 +4,7 @@ description: "Execute an approved plan on a feature branch through implementers,
 argument-hint: "plan:<docs/plans/<feature>.md> [mode:multi|single] [max-fix:<n>] [pr:yes|no]"
 disable-model-invocation: true
 metadata:
-  version: "3.1.0"
+  version: "3.1.1"
 ---
 
 # Run plan
@@ -60,7 +60,7 @@ commit what passes its checks, do not push, and report (Step 8) with the exact
 question or command for the user.
 
 - The place or the plan fails Step 1; then nothing is started.
-- The plan is wrong: a named file does not exist, a dependency is missing, or an
+- The plan is wrong: a named file does not exist, a task prerequisite is missing (unavailable check tooling is handled in Step 3), or an
   agent changed a file outside its Owned paths.
 - A spending limit of the plan is reached.
 - A task is still `NEEDS_CONTEXT` or `BLOCKED` after one retry, or needs a
@@ -95,7 +95,7 @@ Stop with a list of problems, and start nothing, when:
 ## Step 2 — install
 
 Install missing dependencies once before agents start, using each affected
-package’s documented locked-install command. Discover cross-package build
+package’s documented locked-install command, only when authorized. If installation is not allowed, record unavailable checks in Step 3 and continue tasks that can proceed. Discover cross-package build
 dependencies from manifests; install those prerequisites too. Do not let two
 agents install one package concurrently. Afterwards, `git status --short` must
 show no changed lockfile.
@@ -108,11 +108,14 @@ change: stop and return the exact required action to the user.
 Note `git status --short`: files already changed before the run are not the
 run's. Run the checks of every package the tasks' `Module` lines touch (unit
 tests; integration tests when a task changes a route or a query and Docker is
-available). If no test command is discoverable, record **not verified**; never invent a command.
+available). If no test command is discoverable, record **not verified** with the reason; never invent a command. If a known command cannot run (missing packages whose install is not allowed, a refused command, or missing Docker), record **not verified** with the command and the reason.
 Establish isolated test resources before running any check. Record what fails. Every agent receives it, and nothing in it is
 "fixed" by this run.
 
 ## Step 4 — implement
+
+The main session never writes task code or tests itself, however small the task:
+every task goes to an `sdd-engineering:implementer`.
 
 A **wave** is the set of tasks whose `Depends-on` are all done.
 
@@ -139,10 +142,14 @@ concern recorded; `NEEDS_CONTEXT` / `BLOCKED` → its dependents wait, retry
 once with the missing fact, then the run stops.
 
 When all tasks are done, run the baseline checks once and compare. A new
-failure goes to the `sdd-engineering:implementer` of the task that owns the failing file
-before the review starts.
+failure is recorded as a finding for the fix loop (Step 6), and the review starts anyway. A check that cannot run is recorded as **not verified**
+with the command and the reason, and the run continues to Step 5.
 
 ## Step 5 — review, in parallel
+
+The review always runs when all tasks are done: start both reviewers even when
+check results are missing. Missing check results neither skip nor postpone it.
+A run whose tasks are done is not finished until both reviewers have answered.
 
 The **review set** = `git diff --name-only <base>` plus untracked files, minus
 the files changed before the run. In one message:
@@ -152,7 +159,9 @@ the files changed before the run. In one message:
 - `sdd-engineering:plan-verifier` with the plan path, the spec path, the base ref, the
   baseline and post-implementation check evidence (commands, working directories,
   exit status, quoted summaries and the reviewed commit/uncommitted snapshot),
-  including integration results when required. The verifier reads this evidence and runs no checks.
+  including integration results when required. When a check is **not verified**, pass
+  that line and its reason as evidence; the verifier marks the affected rows
+  `cannot-verify`. The verifier reads this evidence and runs no checks.
 
 ## Step 6 — fix loop (at most `max-fix` rounds)
 
@@ -173,7 +182,8 @@ they go to the user in the report.
 2. One `sdd-engineering:implementer` per group, in parallel (groups never share a file). The
    brief: the findings verbatim (rule, `file:line`, evidence), the task's
    Owned paths, "fix only these findings".
-3. Run the baseline checks and retain updated evidence for the changed snapshot.
+3. Run the baseline checks and retain updated evidence for the changed snapshot;
+   record unavailable checks as **not verified** with the command and reason, then continue to re-review.
 4. Re-run only the reviewers that reported findings, on the files this round
    changed, with the previous findings as "check these are fixed and nothing
    new broke", passing the updated check evidence to the verifier.
@@ -200,7 +210,7 @@ The main session does this itself.
 Pull request: <link | not opened: reason>
 Mode: <multi | single> · Tasks: <done>/<total> · Fix rounds: <n>/<max-fix>
 Agents started: <agent × count, model>
-Checks: <command → pass/fail vs baseline>
+Checks: <command → pass/fail vs baseline | not verified: <command, reason>>
 Verification: done N · partial N · missing N · cannot-verify N
 Architecture: <verdict, open findings>
 Repository release checks: <verdict | not requested>

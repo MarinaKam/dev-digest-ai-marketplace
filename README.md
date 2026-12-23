@@ -11,7 +11,7 @@ Owner: AI Engineering. [Browse the catalog](https://marinakam.github.io/dev-dige
 | architecture-review | Read-only review against written repository architecture rules |
 
 ```text
-sdd-engineering@1.1.1
+sdd-engineering@1.1.2
 ├── engineering-paved-path@^1.0.0
 ├── research-tools@^1.0.0
 └── architecture-review@^1.0.0
