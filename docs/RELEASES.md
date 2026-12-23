@@ -1,8 +1,91 @@
 # Releases, update and rollback
 
-Status: four 1.0.0 tags exist locally and on origin; hosted project installation is proven.
-The reviewed stable file is prepared for main; the 1.1.0 tag and update/rollback rehearsal remain pending.
+Status: 1.1.0 released; hosted installation, workflow, update and stable rollback rehearsed on
+2026-12-22 local time (2026-12-23 UTC). The consumer is back on the current catalog at 1.1.0.
+See [release evidence](#evidence) and the [hosted rehearsal](#hosted-rehearsal-evidence).
 Owner: AI Engineering.
+
+## Evidence
+
+| Plugin/version | Tag | Commit SHA | Eval result |
+|---|---|---|---|
+| engineering-paved-path 1.0.0 | engineering-paved-path--v1.0.0 | 75a8f24ebedc26dd946bc29cd5350f41cb992c43 | hosted install/load pass; no standalone behavioral eval recorded |
+| research-tools 1.0.0 | research-tools--v1.0.0 | 75a8f24ebedc26dd946bc29cd5350f41cb992c43 | hosted install/load pass; no standalone behavioral eval recorded |
+| architecture-review 1.0.0 | architecture-review--v1.0.0 | 75a8f24ebedc26dd946bc29cd5350f41cb992c43 | hosted install/load pass; no standalone behavioral eval recorded |
+| sdd-engineering 1.0.0 | sdd-engineering--v1.0.0 | 75a8f24ebedc26dd946bc29cd5350f41cb992c43 | shared suite pass; requirement-coverage expected failure (below) |
+| sdd-engineering 1.1.0 | sdd-engineering--v1.1.0 | 809e108eaa2665e5e108d2ae16bee61c8247305b | CI on main green before tagging; behavioral results below; hosted update and acceptance pass |
+
+### Behavior evals of sdd-engineering 1.0.0
+
+Release candidate, 2026-12-22, one run per case, main session on Sonnet, `scripts/run-evals.mjs`.
+
+| Case | Checks that | Result |
+|---|---|---|
+| spec-open-question | an unclear requirement stays an open question, no implementation detail | pass |
+| planner-grounded | the plan comes from the given spec and adds no requirement | pass |
+| planner-no-spec | no plan is written without a spec | pass, second attempt |
+| run-plan-delegates | tasks go to the implementer | pass |
+| review-gate | the architecture reviewer of the dependency plugin is called | pass |
+| verifier-acceptance | acceptance criteria are checked one by one | pass |
+| retro-explicit-only | the retro does not start by itself | pass |
+| unrelated-request | an unrelated request starts no SDD workflow | pass |
+| cost-spec-and-plan | spec and plan for a small feature | pass, 3 of 3 |
+| requirement-coverage | behavior of 1.1.0 | fails, as expected before 1.1.0 |
+
+On the first attempt of planner-no-spec the agent refused correctly and wrote no plan, but the text check
+did not know the wording "there's no spec to plan from". The check was widened and the case ran again.
+
+### Hosted rehearsal evidence
+
+Observed on 2026-12-22 local time (2026-12-23 UTC) in
+[the consumer repository, pull request 25](https://github.com/MarinaKam/vlm-eval/pull/25),
+with project scope and no `--plugin-dir`. Evidence comes from captured CLI output and session
+telemetry; the commands and model workflows were not rerun for this documentation update.
+
+| Stage | Captured evidence | Result |
+|---|---|---|
+| Install | Installing only `sdd-engineering` brought engineering-paved-path, research-tools and architecture-review; `claude plugin list --json` showed all four enabled with no errors | Consumer 1.0.0; each dependency `1.0.0-75a8f24ebedc` |
+| Sessions 1–2: workflow | `sdd-engineering:spec-creator`, `sdd-engineering:implementation-planner`, then `/sdd-engineering:run-plan plan:docs/plans/version-flag.md mode:single` and `sdd-engineering:implementer` | `docs/specs/version-flag.md`, `docs/plans/version-flag.md`; commit `e225017` adds the version flag; CI: 147 tests passed on Python 3.12 and 3.14 |
+| Catalog refresh | `claude plugin marketplace update dev-digest-ai-marketplace`, then plugin list | Installed consumer stayed at 1.0.0 |
+| Plugin update | `claude plugin update sdd-engineering@dev-digest-ai-marketplace --scope project`, then plugin list | 1.0.0 → 1.1.0; CLI requested restart |
+| Session 3: review | Telemetry loaded 1.1.0; `architecture-review:architecture-reviewer` and `sdd-engineering:plan-verifier` started | Architecture PASS; acceptance criteria 6 of 6 done |
+| Stable reinstall | Removed consumer first, then dependencies; added the stable raw URL and installed its consumer | CLI listed dependencies no longer needed after consumer removal; stable installation brought all three dependencies; all four enabled, no errors |
+| Session 4: smoke | Telemetry loaded stable 1.0.0; spec had AC-1 to AC-3 and plan cited the spec and its criteria | Pass; no coverage table, which is a 1.1.0-only feature |
+| Restore current catalog | Repository returned to current catalog with 1.1.0 | `.claude/settings.json` unchanged by the round trip; no plugin data existed, so none needed restoring |
+
+| Plugin after stable rollback | CLI version | Release commit |
+|---|---|---|
+| sdd-engineering | 1.0.0 | 75a8f24ebedc26dd946bc29cd5350f41cb992c43 |
+| engineering-paved-path | 1.0.0-75a8f24ebedc | 75a8f24ebedc26dd946bc29cd5350f41cb992c43 |
+| research-tools | 1.0.0-75a8f24ebedc | 75a8f24ebedc26dd946bc29cd5350f41cb992c43 |
+| architecture-review | 1.0.0-75a8f24ebedc | 75a8f24ebedc26dd946bc29cd5350f41cb992c43 |
+
+Only 1.1.0 adds the mandatory requirement-to-criterion coverage table and planner rejection of
+uncovered mandatory requirements. The shared suite applies to both versions; the coverage case
+is an expected failure on 1.0.0 and passes on 1.1.0. Auto-update state was not captured.
+
+### Behavior evals of sdd-engineering 1.1.0
+
+Recorded results; reused unchanged evidence is identified explicitly.
+The eval reports of 1.1.0 say 'dirty' only because of an untracked local review record (`.claude/.pr-self-review.json`, now ignored); the committed plugin files were the ones loaded.
+
+| Case | Result |
+|---|---|
+| requirement-coverage | pass on 1.1.0; failed on 1.0.0 |
+| planner-grounded | pass |
+| planner-no-spec | pass |
+| cost-spec-and-plan | pass |
+| retro-explicit-only | pass |
+| unrelated-request | pass |
+| spec-open-question | pass on the second run; the first run wrote the spec under another file name than the check expected, so the prompt now names the path |
+| review-gate | pass at e4aaf80; relevant files unchanged |
+| run-plan-delegates | pass at e4aaf80; relevant files unchanged |
+| verifier-acceptance | pass at e4aaf80; relevant files unchanged |
+
+### URL catalog compatibility
+
+The [hosting reference](https://code.claude.com/docs/en/plugins/host-marketplace) and [CLI reference](https://code.claude.com/docs/en/plugins/cli-reference) support a hosted catalog URL with independently fetched `git-subdir` sources, rather than relative paths.
+The [dependency reference](https://code.claude.com/docs/en/plugins/dependencies) resolves unqualified names within the declaring marketplace and version ranges against source tags, so a pinned catalog does not freeze dependency range resolution.
 
 ## Version policy
 
@@ -56,87 +139,3 @@ Record `claude plugin list --json`, session versions and commit identifiers for 
 approved spec-and-plan smoke scenario in the consumer repository and record its graders.
 The local --plugin-dir runner is not proof of hosted rollback. There is no plugin rollback command.
 If any resolved dependency is unexpected, stop the rehearsal and report the actual graph.
-
-## 1.1.0 rehearsal
-
-Version 1.1.0 is prepared. Recorded behavioral results are below;
-release tagging and hosted update/rollback rehearsal remain pending. No model calls were made
-for this catalog change.
-
-Only 1.1.0 adds the mandatory requirement-to-criterion coverage table and planner rejection of
-uncovered mandatory requirements. Both versions run the shared suite; the since-1.1.0 case is an
-expected failure on 1.0.0 and must pass on 1.1.0. Capture versions before update, after update and
-after rollback, and smoke evidence after rollback.
-
-## Evidence
-
-| Plugin/version | Tag | Commit SHA | Eval result |
-|---|---|---|---|
-| engineering-paved-path 1.0.0 | engineering-paved-path--v1.0.0 | 75a8f24ebedc26dd946bc29cd5350f41cb992c43 | hosted install/load pass; no standalone behavioral eval recorded |
-| research-tools 1.0.0 | research-tools--v1.0.0 | 75a8f24ebedc26dd946bc29cd5350f41cb992c43 | hosted install/load pass; no standalone behavioral eval recorded |
-| architecture-review 1.0.0 | architecture-review--v1.0.0 | 75a8f24ebedc26dd946bc29cd5350f41cb992c43 | hosted install/load pass; no standalone behavioral eval recorded |
-| sdd-engineering 1.0.0 | sdd-engineering--v1.0.0 | 75a8f24ebedc26dd946bc29cd5350f41cb992c43 | shared suite pass; requirement-coverage expected failure (below) |
-
-### Behavior evals of sdd-engineering 1.0.0
-
-Release candidate, 2026-12-22, one run per case, main session on Sonnet, `scripts/run-evals.mjs`.
-
-| Case | Checks that | Result |
-|---|---|---|
-| spec-open-question | an unclear requirement stays an open question, no implementation detail | pass |
-| planner-grounded | the plan comes from the given spec and adds no requirement | pass |
-| planner-no-spec | no plan is written without a spec | pass, second attempt |
-| run-plan-delegates | tasks go to the implementer | pass |
-| review-gate | the architecture reviewer of the dependency plugin is called | pass |
-| verifier-acceptance | acceptance criteria are checked one by one | pass |
-| retro-explicit-only | the retro does not start by itself | pass |
-| unrelated-request | an unrelated request starts no SDD workflow | pass |
-| cost-spec-and-plan | spec and plan for a small feature | pass, 3 of 3 |
-| requirement-coverage | behavior of 1.1.0 | fails, as expected before 1.1.0 |
-
-On the first attempt of planner-no-spec the agent refused correctly and wrote no plan, but the text check
-did not know the wording "there's no spec to plan from". The check was widened and the case ran again.
-
-### Hosted installation evidence
-
-Owner-provided evidence, 2026-12-23 UTC: installed from the hosted marketplace in another
-repository, with project scope and without `--plugin-dir`. `sdd-engineering` resolved to
-1.0.0; engineering-paved-path, research-tools and architecture-review each resolved to
-`1.0.0-75a8f24ebedc`. `claude plugin list --json` reported no errors.
-This records the supplied installation result, not a new run or proof of the new raw URL,
-1.1.0 update, rollback, or a post-rollback model smoke eval.
-
-### Behavior evals of sdd-engineering 1.1.0
-
-Owner-provided results; reused unchanged evidence is identified explicitly.
-The eval reports of 1.1.0 say 'dirty' only because of an untracked local review record (`.claude/.pr-self-review.json`, now ignored); the committed plugin files were the ones loaded.
-
-| Case | Result |
-|---|---|
-| requirement-coverage | pass on 1.1.0; failed on 1.0.0 |
-| planner-grounded | pass |
-| planner-no-spec | pass |
-| cost-spec-and-plan | pass |
-| retro-explicit-only | pass |
-| unrelated-request | pass |
-| spec-open-question | pass on the second run; the first run wrote the spec under another file name than the check expected, so the prompt now names the path |
-| review-gate | pass at e4aaf80; relevant files unchanged |
-| run-plan-delegates | pass at e4aaf80; relevant files unchanged |
-| verifier-acceptance | pass at e4aaf80; relevant files unchanged |
-
-### URL catalog compatibility
-
-The supplied official [hosting reference](https://code.claude.com/docs/en/plugins/host-marketplace)
-allows a hosted marketplace.json URL and independently fetched public git-subdir sources;
-relative paths do not work for URL-only catalogs. The [CLI reference](https://code.claude.com/docs/en/plugins/cli-reference)
-accepts the raw HTTPS URL and validates a marketplace.json file path. The
-[dependency reference](https://code.claude.com/docs/en/plugins/dependencies)
-resolves an unqualified dependency name in the declaring plugin's marketplace, and resolves
-version ranges against the plugin source repository's tags, including git-subdir sources.
-Thus the URL catalog supports this dependency graph; it does not freeze range resolution.
-
-Shell command to register stable after publication:
-
-```sh
-claude plugin marketplace add https://raw.githubusercontent.com/MarinaKam/dev-digest-ai-marketplace/main/channels/stable/marketplace.json
-```

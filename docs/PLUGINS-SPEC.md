@@ -88,6 +88,20 @@ Not carried over: product specs, secrets, caches, eval workspaces, `tile.json`, 
 - AC8. After the rollback the smoke eval passes on 1.0.0.
 - AC9. `docs/COST-BASELINE.md` holds real numbers for both variants and an honest verdict.
 
+Status on 2026-12-22 local time (2026-12-23 UTC), with evidence and limits:
+
+| Criterion | Status | Evidence |
+|---|---|---|
+| AC1 | Pass: strict validation, lint and the negative rule tests run on every pull request | [CI](../.github/workflows/validate.yml), [lint rule tests](../scripts/lint-plugins.test.mjs) |
+| AC2 | Observed | [Hosted install and resolved dependencies](RELEASES.md#hosted-rehearsal-evidence) |
+| AC3 | Observed | [Sessions 1–3: spec through acceptance verification](RELEASES.md#hosted-rehearsal-evidence) |
+| AC4 | Pass in deterministic tests of the hook, run on every pull request; not provoked in a live session | [Guard tests](../scripts/lint-plugins-guards.test.mjs) |
+| AC5 | Observed: `retro.mjs` ran from the installed 1.1.0 copy in the plugin cache and reported the smoke session of the consumer repository (2 agents, 26 tool calls, 0 failures) | [Hosted rehearsal](RELEASES.md#hosted-rehearsal-evidence) |
+| AC6 | Recorded shared-suite passes; coverage case expected to fail on 1.0.0 and passes on 1.1.0 | [1.0.0 results](RELEASES.md#behavior-evals-of-sdd-engineering-100), [1.1.0 results](RELEASES.md#behavior-evals-of-sdd-engineering-110), including reused unchanged evidence |
+| AC7 | Observed: 1.0.0 → 1.1.0 → stable 1.0.0 | [Session telemetry](RELEASES.md#hosted-rehearsal-evidence) |
+| AC8 | Observed smoke pass on stable 1.0.0 | [Session 4](RELEASES.md#hosted-rehearsal-evidence) |
+| AC9 | Recorded measurements and verdict | [Cost baseline](COST-BASELINE.md#result) |
+
 ## 5. Order of delivery
 
 1. Pull request 1: repository, four plugins at 1.0.0, evals, cost result, site. After the merge: tags, stable catalog SHAs, Pages.

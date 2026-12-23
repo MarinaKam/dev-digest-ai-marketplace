@@ -11,7 +11,7 @@ Owner: AI Engineering. [Browse the catalog](https://marinakam.github.io/dev-dige
 | architecture-review | Read-only review against written repository architecture rules |
 
 ```text
-sdd-engineering@1.0.0
+sdd-engineering@1.1.0
 ├── engineering-paved-path@^1.0.0
 ├── research-tools@^1.0.0
 └── architecture-review@^1.0.0
@@ -46,7 +46,7 @@ Installing sdd-engineering brings the three dependencies. Each version is a git 
 Record all four versions after an update. Rollback removes the consumer and dependencies,
 adds the separately published stable catalog, then installs and reloads from it.
 The stable channel is the reviewed [`channels/stable/marketplace.json`](channels/stable/marketplace.json)
-file on `main`, with four 1.0.0 tag and commit pins. After the catalog pull request is merged, add it from your shell:
+file on `main`, with four 1.0.0 tag and commit pins. Add it from your shell:
 
 ```sh
 claude plugin marketplace add https://raw.githubusercontent.com/MarinaKam/dev-digest-ai-marketplace/main/channels/stable/marketplace.json
