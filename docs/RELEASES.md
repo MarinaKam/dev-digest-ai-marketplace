@@ -54,6 +54,8 @@ If any resolved dependency is unexpected, stop the rehearsal and report the actu
 
 ## 1.1.0 rehearsal
 
+Version 1.1.0 is prepared; behavioral validation, tags and hosted rehearsal remain pending.
+
 Only 1.1.0 adds the mandatory requirement-to-criterion coverage table and planner rejection of
 uncovered mandatory requirements. Both versions run the shared suite; the since-1.1.0 case is an
 expected failure on 1.0.0 and must pass on 1.1.0. Capture versions before update, after update and

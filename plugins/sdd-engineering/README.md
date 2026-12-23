@@ -47,5 +47,6 @@ knowledge to the touched module INSIGHTS.md or the root INSIGHTS.md. Retro write
 `docs/retros/ledger.md`; its scripts resolve through CLAUDE_SKILL_DIR. Installed plugin paths hold
 no runtime state. Both run-plan and workflow-retro require explicit user invocation.
 
-Version 1.0.0 does not implement the 1.1.0 mandatory requirement-to-criterion coverage gate.
+Version 1.1.0 adds mandatory requirement-to-criterion coverage and blocks planning when it is incomplete.
+Specs without a coverage table remain readable and are checked by reading their requirements.
 Behavior eval cases are included; results are in the release evidence of the marketplace repository.

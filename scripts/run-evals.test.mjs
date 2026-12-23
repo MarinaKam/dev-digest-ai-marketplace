@@ -10,6 +10,8 @@ test('all cases load; only coverage case is skipped before 1.1.0', () => {
   const cases = loadCases(root); assert.equal(cases.length, 10);
   assert.deepEqual(cases.filter(c => expectedFailure(c, '1.0.0')).map(c => c.name), ['requirement-coverage']);
   assert.equal(cases.filter(c => expectedFailure(c, '1.1.0')).length, 0);
+  const version = JSON.parse(readFileSync(join(root, 'plugins/sdd-engineering/.claude-plugin/plugin.json'))).version;
+  assert.equal(expectedFailure(cases.find(c => c.name === 'requirement-coverage'), version), false);
 });
 test('dry-run/options require bounded budget and correct isolation flags', () => {
   assert.equal(options(['--dry-run']).dryRun, true);
@@ -268,4 +270,19 @@ test('runner persists fixture violations even when no writing tool appears in th
   assert.equal(report.runs[0].pass, false);
   const result = report.runs[0].graders.find(g => g.name === 'fixture-unchanged.md');
   assert.equal(result.pass, false); assert.deepEqual(result.actual, ['alternate.mjs']);
+});
+
+test('R23 coverage grader accepts the required header and rejects incomplete tables', t => {
+  const c = loadCases(root).find(c => c.name === 'requirement-coverage');
+  const dir = box(t);
+  mkdirSync(join(dir, 'docs/specs'), { recursive: true });
+  const g = c.graders.find(g => g.name === 'coverage-table.md');
+  for (const [header, expected] of [
+    ['| Requirement | Mandatory | Acceptance criteria |', true],
+    ['| Requirement | AC |', false],
+    ['| Requirement | Mandatory |', false],
+  ]) {
+    writeFileSync(join(dir, 'docs/specs/labels.md'), header);
+    assert.equal(grade(g, { calls: [], events: [], lastMessage: '' }, dir).pass, expected);
+  }
 });

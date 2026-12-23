@@ -134,6 +134,12 @@ Input is one spec in the resolved `specsDir`, for either a single-module or cros
 the code it touches. The spec is **not ready** when any of these holds:
 
 - there is no spec, only a brief or a request;
+- a mandatory requirement is uncovered: when a Requirement coverage table exists,
+  reconcile its rows with the spec requirements and check that each mandatory
+  requirement maps to an existing AC that checks it
+  (`uncovered`, an empty cell, or a nonexistent AC ID is a blocker); for a spec
+  without the table, make the same check by reading its requirements and criteria.
+  Stop, write no plan, and name each uncovered requirement in the readiness block;
 - it still has an open `[NEEDS CLARIFICATION]` item;
 - an acceptance criterion has no ID, or is not checkable;
 - an AC contradicts another AC, a project rule (`AGENTS.md`, `INSIGHTS.md`) or
