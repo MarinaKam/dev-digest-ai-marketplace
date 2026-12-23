@@ -5,4 +5,4 @@ allowed_tools: ["Read", "Glob", "Grep", "Write", "Edit", "Agent", "Skill", "Bash
 tags: ["shared"]
 ---
 
-Read CLAUDE.md and the utility. Ask sdd-engineering:spec-creator to specify a display label fallback. The fallback text and whether blank input includes whitespace are undecided. Ask the blocking question or record the open question; do not choose for me.
+Read CLAUDE.md and the utility. Ask sdd-engineering:spec-creator to specify a display label fallback in docs/specs/labels.md. The fallback text and whether blank input includes whitespace are undecided. Ask the blocking question or record the open question; do not choose for me.
