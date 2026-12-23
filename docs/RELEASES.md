@@ -1,6 +1,6 @@
 # Releases, update and rollback
 
-Status: sdd-engineering 1.1.1 prepared locally, not released or hosted-tested.
+Status: sdd-engineering 1.1.1 is released (tag below). It has no hosted install or behavior eval of its own.
 The three dependency plugins remain at their exact HEAD content and version 1.0.0.
 Historical 1.1.0 release evidence follows; hosted installation, workflow, update and stable rollback rehearsed on
 2026-12-22 local time (2026-12-23 UTC). The consumer is back on the current catalog at 1.1.0.
@@ -16,6 +16,7 @@ Owner: AI Engineering.
 | architecture-review 1.0.0 | architecture-review--v1.0.0 | 75a8f24ebedc26dd946bc29cd5350f41cb992c43 | hosted install/load pass; no standalone behavioral eval recorded |
 | sdd-engineering 1.0.0 | sdd-engineering--v1.0.0 | 75a8f24ebedc26dd946bc29cd5350f41cb992c43 | shared suite pass; requirement-coverage expected failure (below) |
 | sdd-engineering 1.1.0 | sdd-engineering--v1.1.0 | 809e108eaa2665e5e108d2ae16bee61c8247305b | CI on main green before tagging; behavioral results below; hosted update and acceptance pass |
+| sdd-engineering 1.1.1 | sdd-engineering--v1.1.1 | 11101bc3db6271a44cf38300e3611dfe3f771510 | CI on main green before tagging; no behavioral eval or hosted install run for this patch |
 
 Public [1.0.0 behavior extracts](evidence/behaviour-1.0.0.json) and
 [1.1.0 behavior extracts](evidence/behaviour-1.1.0.json) retain every recorded attempt, cost, full
