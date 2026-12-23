@@ -1,0 +1,8 @@
+node_modules/
+dist/
+public/index.json
+public/releases.json
+public/stats.json
+public/bodies/
+coverage/
+*.tsbuildinfo

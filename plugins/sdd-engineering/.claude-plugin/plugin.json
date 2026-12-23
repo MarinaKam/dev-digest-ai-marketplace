@@ -1,0 +1,27 @@
+{
+  "name": "sdd-engineering",
+  "version": "1.0.0",
+  "description": "Turn a feature brief into a spec, plan, implementation and verified review.",
+  "author": {
+    "name": "AI Engineering"
+  },
+  "license": "MIT",
+  "keywords": [
+    "engineering",
+    "sdd"
+  ],
+  "dependencies": [
+    {
+      "name": "engineering-paved-path",
+      "version": "^1.0.0"
+    },
+    {
+      "name": "research-tools",
+      "version": "^1.0.0"
+    },
+    {
+      "name": "architecture-review",
+      "version": "^1.0.0"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+import { expect, it, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { App } from './App';
+import { en } from './i18n/en';
+import { catalog } from './fixtures';
+function mockCatalog(empty = false) {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ok:true,json:async () => url.endsWith('/index.json') ? {entries:empty?[]:catalog.entries} : url.endsWith('/releases.json') ? [] : catalog.stats})));
+}
+it('S11 loading, error, retry and empty catalog remain distinct', async () => {
+  vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {}))); const mounted = render(<App />); expect(screen.getByText(en.loading)).toBeVisible(); mounted.unmount();
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline'))); render(<App />); expect(await screen.findByText(en.loadError)).toBeVisible();
+  mockCatalog(true); await userEvent.click(screen.getByRole('button',{name:en.retry})); expect(await screen.findByText(en.empty)).toBeVisible(); expect(screen.queryByText(en.loadError)).toBeNull();
+});
+it('S11 no results is distinct from empty catalog', async () => { location.hash = '#/search?q=zzzzzzzz'; mockCatalog(); render(<App />); expect(await screen.findByText(en.noResults)).toBeVisible(); expect(screen.queryByText(en.empty)).toBeNull(); });
+it('unknown IDs render not found and Ctrl+K opens and closes the palette', async () => {
+  const user = userEvent.setup(); location.hash = '#/plugin/missing'; mockCatalog(); render(<App />); expect(await screen.findByText(en.notFound)).toBeVisible();
+  const trigger = screen.getByRole('button',{name:en.palette}); trigger.focus(); await user.keyboard('{Control>}k{/Control}'); expect(screen.getByRole('dialog')).toBeVisible(); await user.keyboard('{Escape}'); await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull()); expect(trigger).toHaveFocus();
+});
+it('theme toggles and is remembered', async () => { localStorage.clear(); mockCatalog(); render(<App />); await userEvent.click(screen.getByRole('button',{name:en.light})); expect(document.documentElement.dataset.theme).toBe('light'); expect(localStorage.getItem('catalog-theme')).toBe('light'); });
+it('query titles and both search fields follow submitted searches and route changes', async () => {
+  const user = userEvent.setup(); location.hash = '#/search?q=architecture&kind=plugin'; mockCatalog(); render(<App />);
+  expect(await screen.findByRole('heading', { name: 'Results for “architecture”' })).toBeVisible();
+  const fields = screen.getAllByRole('textbox', { name: en.search });
+  expect(fields).toHaveLength(2); fields.forEach(field => expect(field).toHaveValue('architecture'));
+  await user.clear(fields[0]); await user.type(fields[0], 'guidance{Enter}');
+  expect(await screen.findByRole('heading', { name: 'Results for “guidance”' })).toBeVisible();
+  expect(new URLSearchParams(location.hash.split('?')[1]).get('kind')).toBe('plugin');
+  screen.getAllByRole('textbox', { name: en.search }).forEach(field => expect(field).toHaveValue('guidance'));
+  location.hash = '#/search?q=architecture';
+  await waitFor(() => screen.getAllByRole('textbox', { name: en.search }).forEach(field => expect(field).toHaveValue('architecture')));
+  location.hash = '#/search';
+  expect(await screen.findByRole('heading', { name: 'All artifacts' })).toBeVisible();
+  screen.getAllByRole('textbox', { name: en.search }).forEach(field => expect(field).toHaveValue(''));
+});

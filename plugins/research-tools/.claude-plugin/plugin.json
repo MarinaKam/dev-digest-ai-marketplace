@@ -1,0 +1,13 @@
+{
+  "name": "research-tools",
+  "version": "1.0.0",
+  "description": "Read-only research with cited evidence.",
+  "author": {
+    "name": "AI Engineering"
+  },
+  "license": "MIT",
+  "keywords": [
+    "engineering",
+    "research"
+  ]
+}
