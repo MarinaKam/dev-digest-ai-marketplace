@@ -1,9 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
-const require = createRequire(new URL('../site/package.json', import.meta.url));
-const { parseDocument } = require('yaml');
+import { parseDocument } from 'yaml';
 const repository = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 function read(file) { try { return fs.readFileSync(file, 'utf8'); } catch (e) { throw new Error(`${file}: ${e.message}`); } }
@@ -51,7 +49,7 @@ export function buildIndex(root = repository, output = path.join(root, 'site/pub
     const sections = [...changelog.matchAll(/^##\s+\[?(\d+\.\d+\.\d+(?:-[\w.-]+)?)\]?(?:\s+-\s+(\d{4}-\d{2}-\d{2}))?[^\n]*\n([\s\S]*?)(?=^##\s|$(?![\s\S]))/gm)];
     for (const m of sections) releases.push({ plugin: item.name, version: m[1], date: m[2] ?? null, body: m[3].trim() });
     const date = sections.find(m => m[1] === manifest.version)?.[2] ?? null;
-    const shared = { plugin: item.name, version: manifest.version, owner: manifest.author.name, keywords: [...new Set(manifest.keywords.map(k => k.trim()).filter(Boolean))], compatibility, dependencies, date, installCommand: `/plugin install ${item.name}@dev-digest-ai-marketplace` };
+    const shared = { plugin: item.name, version: manifest.version, owner: manifest.author.name, keywords: [...new Set(manifest.keywords.map(k => k.trim()).filter(Boolean))], compatibility, dependencies, date, installCommand: `/plugin install ${item.name}@dev-digest-ai-marketplace --scope project` };
     const components = [];
     const add = (kind, name, description, source, body, tools = [], keywords) => {
       const id = `${kind}:${item.name}${kind === 'plugin' ? '' : `:${name}`}`;

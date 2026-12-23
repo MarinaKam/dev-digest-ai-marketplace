@@ -126,8 +126,11 @@ run is what makes a trend visible between runs:
 
 ```bash
 node "${CLAUDE_SKILL_DIR}/scripts/retro.mjs" --session <id> [--prices '<json>'] \
-  --ledger docs/retros/ledger.md --label "<workflow name>" --recommendation "<top recommendation, one line>"
+  --ledger docs/retros/ledger.md --label "<repository-relative spec or plan path>" --recommendation "<top recommendation, one line>"
 ```
+
+Use the actual spec or plan path as the label, for example `docs/plans/labels.md`, so the
+Workflow column identifies the artifact being compared.
 
 The script writes the header when the file is absent or empty, then the one line, and cuts the
 recommendation at 200 characters. It refuses, writing nothing, any path that is not `ledger.md` (the default) or `<name>.ledger.md`

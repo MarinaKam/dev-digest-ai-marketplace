@@ -1,5 +1,13 @@
 # Security boundaries
 
+## What a bundle must never contain
+
+Never ship secrets, credentials, absolute filesystem paths, private memory or production data,
+including in fixtures, examples, generated files and release evidence. Use runtime plugin/skill
+variables and repository-relative paths. The contributor inspects the complete bundle; the
+AI Engineering reviewer checks its contents and redacted evidence before release. CI lint checks
+known portability and secret patterns, including `docs/evidence`, but cannot replace that review.
+
 Owner: AI Engineering. Report a suspected issue privately through the repository security advisory
 channel when available; do not post credentials or private transcripts in an issue.
 
@@ -25,9 +33,53 @@ Malformed JSON is blocked because agent ownership cannot be established safely.
 Excluded: an adversarial host forging identity, malicious repository git configuration or executable
 binaries, concurrent path replacement between the hook and tool execution, and a malicious local OS
 user. Hooks do not provide atomic filesystem confinement. Do not describe these checks as such.
-The live Claude tool consumer still requires the separately authorized installation/workflow proof.
+[Hosted installation and workflow evidence](RELEASES.md#hosted-rehearsal-evidence) records the live Claude consumer rehearsal. No guard violation was provoked in a live session, so live enforcement of a rejection remains unproven.
 
 Tests use new private temporary directories and no existing services, databases, containers or
 credential files. The eval runner retains its owned temporary directories, so failure and interruption
 never trigger broad cleanup. A noninteractive permission allowlist does not isolate arbitrary code.
 No CI job runs a model. Review, approval and paid evaluations are separate activities.
+
+## When a release is unsafe
+
+1. Stop using the affected release. From the consumer repository, disable it or uninstall it at
+   its installation scope. For this project's documented installation, run in the shell:
+
+   ```sh
+   claude plugin disable sdd-engineering@dev-digest-ai-marketplace --scope project
+   # Or remove it:
+   claude plugin uninstall sdd-engineering@dev-digest-ai-marketplace --scope project
+   claude plugin list --json
+   ```
+
+   Run `/reload-plugins` inside Claude Code or close the affected session. For an unsafe dependency,
+   disable/uninstall its consumers first, then that dependency, always using `--scope project`.
+   Turn this marketplace's auto-update off while containing the incident.
+2. AI Engineering notifies users of affected versions, exposure, mitigation and remaining unknowns.
+   Withdraw affected entries from `.claude-plugin/marketplace.json` and publish the catalog update.
+   Point `channels/stable/marketplace.json` at the last reviewed good release tag and full SHA for
+   every affected plugin. Never move an existing tag. Validate both catalogs and the pinned graph:
+
+   ```sh
+   claude plugin validate --strict .
+   claude plugin validate --strict channels/stable/marketplace.json
+   node scripts/build-stable-catalog.mjs --check
+   ```
+
+   The current stable generator intentionally selects 1.0.0. A different last-good selection needs
+   a reviewed generator/catalog change together; do not bypass a failing pin check.
+3. Revoke and rotate exposed credentials through their issuing service. Removing a bundle or Git
+   history does not revoke a credential. Inspect project and user hook registrations, plugin data,
+   and external integrations for residual effects; remove only confirmed affected hooks/data with
+   their owner's approval. Preserve incident evidence privately. These plugins ship no daemon or
+   credential integration, but a script that ran may have left changes outside the plugin cache.
+4. Follow [the stable reinstall sequence](RELEASES.md#rollback-sequence), check all resolved versions,
+   and run the approved smoke checks. Publish a new fixed version after review, add a regression
+   eval for the failure class, and notify users when they can safely update. Shell commands:
+
+   ```sh
+   claude plugin marketplace update dev-digest-ai-marketplace
+   claude plugin update sdd-engineering@dev-digest-ai-marketplace --scope project
+   ```
+
+   Reload inside Claude Code and verify the installed version before resuming work.

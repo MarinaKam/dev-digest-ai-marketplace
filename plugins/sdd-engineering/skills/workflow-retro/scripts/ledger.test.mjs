@@ -51,7 +51,7 @@ function runLedger({ base, repo }, ledger) {
   const env = { ...process.env, GIT_CEILING_DIRECTORIES: base };
   delete env.GIT_DIR;
   delete env.GIT_WORK_TREE;
-  return spawnSync(process.execPath, [CLI, '--project-dir', PROJECT, '--session', 'sess-1', '--ledger', ledger, '--label', 'wf'], {
+  return spawnSync(process.execPath, [CLI, '--project-dir', PROJECT, '--session', 'sess-1', '--ledger', ledger, '--label', 'docs/plans/labels.md'], {
     cwd: repo,
     encoding: 'utf8',
     env,
@@ -172,6 +172,9 @@ test('the first run writes the header and one line, the second appends one line 
   const once = readFileSync(file, 'utf8');
   assert.ok(once.startsWith(LEDGER_HEADER));
   assert.equal(rows(once).length, 1);
+  assert.match(once, /\| docs\/plans\/labels\.md \|/);
+  assert.match(once, /\$\{CLAUDE_SKILL_DIR\}\/scripts\/retro\.mjs/);
+  assert.doesNotMatch(once, /\.claude\/skills/);
 
   const second = runLedger(box, LEDGER);
   assert.equal(second.status, 0, second.stderr);

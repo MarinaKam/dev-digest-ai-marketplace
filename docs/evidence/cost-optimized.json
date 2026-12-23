@@ -1,0 +1,245 @@
+{
+  "scenarioFingerprint": "c3cc9383294b17f8974bb1b5e63151629303c2642d8d8aa1c83b6d18a3ba1afd",
+  "runs": [
+    {
+      "case": "cost-spec-and-plan",
+      "run": 1,
+      "pass": true,
+      "expectedFailure": false,
+      "cost": 0.6608474,
+      "commit": "ae138cdb2d785bfdcfd1212b33beabe77e5fce57",
+      "graders": [
+        {
+          "name": "no-implementation.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "plan-ac.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "plan-agent.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "plan-source.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "plan.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "spec-ac.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "spec-agent.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "spec.md",
+          "pass": true,
+          "critical": true
+        }
+      ],
+      "usage": {
+        "input_tokens": 30,
+        "output_tokens": 12607,
+        "cache_creation_input_tokens": 77374,
+        "cache_read_input_tokens": 395225
+      },
+      "resolvedModelIds": [
+        "claude-opus-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "modelUsage": {
+        "claude-opus-5-5": {
+          "inputTokens": 18,
+          "outputTokens": 10771,
+          "cacheReadInputTokens": 172269,
+          "cacheCreationInputTokens": 60726,
+          "costUSD": 0.5535758
+        },
+        "claude-sonnet-5-5": {
+          "inputTokens": 12,
+          "outputTokens": 1836,
+          "cacheReadInputTokens": 222956,
+          "cacheCreationInputTokens": 16648,
+          "costUSD": 0.1072716
+        }
+      },
+      "apiCalls": 15,
+      "toolCalls": 20,
+      "durationMs": 114782,
+      "durationBasis": "runner wall clock"
+    },
+    {
+      "case": "cost-spec-and-plan",
+      "run": 2,
+      "pass": true,
+      "expectedFailure": false,
+      "cost": 0.55282,
+      "commit": "ae138cdb2d785bfdcfd1212b33beabe77e5fce57",
+      "graders": [
+        {
+          "name": "no-implementation.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "plan-ac.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "plan-agent.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "plan-source.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "plan.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "spec-ac.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "spec-agent.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "spec.md",
+          "pass": true,
+          "critical": true
+        }
+      ],
+      "usage": {
+        "input_tokens": 34,
+        "output_tokens": 13532,
+        "cache_creation_input_tokens": 48906,
+        "cache_read_input_tokens": 483034
+      },
+      "resolvedModelIds": [
+        "claude-opus-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "modelUsage": {
+        "claude-opus-5-5": {
+          "inputTokens": 22,
+          "outputTokens": 11556,
+          "cacheReadInputTokens": 259636,
+          "cacheCreationInputTokens": 31937,
+          "costUSD": 0.4428202
+        },
+        "claude-sonnet-5-5": {
+          "inputTokens": 12,
+          "outputTokens": 1976,
+          "cacheReadInputTokens": 223398,
+          "cacheCreationInputTokens": 16969,
+          "costUSD": 0.10999980000000001
+        }
+      },
+      "apiCalls": 17,
+      "toolCalls": 21,
+      "durationMs": 124748,
+      "durationBasis": "runner wall clock"
+    },
+    {
+      "case": "cost-spec-and-plan",
+      "run": 3,
+      "pass": true,
+      "expectedFailure": false,
+      "cost": 0.5254840999999999,
+      "commit": "ae138cdb2d785bfdcfd1212b33beabe77e5fce57",
+      "graders": [
+        {
+          "name": "no-implementation.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "plan-ac.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "plan-agent.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "plan-source.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "plan.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "spec-ac.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "spec-agent.md",
+          "pass": true,
+          "critical": true
+        },
+        {
+          "name": "spec.md",
+          "pass": true,
+          "critical": true
+        }
+      ],
+      "usage": {
+        "input_tokens": 32,
+        "output_tokens": 12570,
+        "cache_creation_input_tokens": 48267,
+        "cache_read_input_tokens": 453362
+      },
+      "resolvedModelIds": [
+        "claude-opus-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "modelUsage": {
+        "claude-opus-5-5": {
+          "inputTokens": 20,
+          "outputTokens": 10669,
+          "cacheReadInputTokens": 229849,
+          "cacheCreationInputTokens": 31601,
+          "costUSD": 0.41743480000000005
+        },
+        "claude-sonnet-5-5": {
+          "inputTokens": 12,
+          "outputTokens": 1901,
+          "cacheReadInputTokens": 223513,
+          "cacheCreationInputTokens": 16666,
+          "costUSD": 0.10804929999999999
+        }
+      },
+      "apiCalls": 16,
+      "toolCalls": 20,
+      "durationMs": 114224,
+      "durationBasis": "runner wall clock"
+    }
+  ]
+}

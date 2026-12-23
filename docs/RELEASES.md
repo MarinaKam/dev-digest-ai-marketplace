@@ -1,6 +1,8 @@
 # Releases, update and rollback
 
-Status: 1.1.0 released; hosted installation, workflow, update and stable rollback rehearsed on
+Status: sdd-engineering 1.1.1 prepared locally, not released or hosted-tested.
+The three dependency plugins remain at their exact HEAD content and version 1.0.0.
+Historical 1.1.0 release evidence follows; hosted installation, workflow, update and stable rollback rehearsed on
 2026-12-22 local time (2026-12-23 UTC). The consumer is back on the current catalog at 1.1.0.
 See [release evidence](#evidence) and the [hosted rehearsal](#hosted-rehearsal-evidence).
 Owner: AI Engineering.
@@ -14,6 +16,12 @@ Owner: AI Engineering.
 | architecture-review 1.0.0 | architecture-review--v1.0.0 | 75a8f24ebedc26dd946bc29cd5350f41cb992c43 | hosted install/load pass; no standalone behavioral eval recorded |
 | sdd-engineering 1.0.0 | sdd-engineering--v1.0.0 | 75a8f24ebedc26dd946bc29cd5350f41cb992c43 | shared suite pass; requirement-coverage expected failure (below) |
 | sdd-engineering 1.1.0 | sdd-engineering--v1.1.0 | 809e108eaa2665e5e108d2ae16bee61c8247305b | CI on main green before tagging; behavioral results below; hosted update and acceptance pass |
+
+Public [1.0.0 behavior extracts](evidence/behaviour-1.0.0.json) and
+[1.1.0 behavior extracts](evidence/behaviour-1.1.0.json) retain every recorded attempt, cost, full
+commit and grader verdict. Cost evidence is linked from [COST-BASELINE](COST-BASELINE.md).
+The resolved model IDs were `claude-sonnet-5-5` and `claude-opus-5-5`.
+No new model evaluations were run for the SDD patch above.
 
 ### Behavior evals of sdd-engineering 1.0.0
 
@@ -41,6 +49,15 @@ Observed on 2026-12-22 local time (2026-12-23 UTC) in
 [the consumer repository, pull request 25](https://github.com/MarinaKam/vlm-eval/pull/25),
 with project scope and no `--plugin-dir`. Evidence comes from captured CLI output and session
 telemetry; the commands and model workflows were not rerun for this documentation update.
+Public captures: [session 1](evidence/telemetry-1-install-workflow-1.0.0.json),
+[session 2](evidence/telemetry-2-run-plan-1.0.0.json),
+[session 3](evidence/telemetry-3-review-1.1.0.json),
+[session 4](evidence/telemetry-4-stable-1.0.0.json).
+The original run-plan skipped its review gate; review/verification ran separately after the push.
+Agent-start telemetry therefore does not prove the original gated workflow completed.
+
+The [smoke spec](evidence/stable-smoke/spec.md) and [smoke plan](evidence/stable-smoke/plan.md) are the
+unchanged output of session 4. The check looked for AC-1 to AC-3; the specification contains six criteria.
 
 | Stage | Captured evidence | Result |
 |---|---|---|
@@ -86,6 +103,17 @@ The eval reports of 1.1.0 say 'dirty' only because of an untracked local review 
 
 The [hosting reference](https://code.claude.com/docs/en/plugins/host-marketplace) and [CLI reference](https://code.claude.com/docs/en/plugins/cli-reference) support a hosted catalog URL with independently fetched `git-subdir` sources, rather than relative paths.
 The [dependency reference](https://code.claude.com/docs/en/plugins/dependencies) resolves unqualified names within the declaring marketplace and version ranges against source tags, so a pinned catalog does not freeze dependency range resolution.
+
+## Known item for the next research-tools release
+
+**RESEARCH-HOOK-NAME — stale researcher hook name.** Owner: AI Engineering.
+`plugins/research-tools/agents/researcher.md` names `agent-bash-guard`, while the
+registered hook is `agent-guard`. Correct this documentation in the next authorized
+release of research-tools; verify the agent text against `hooks/hooks.json` then.
+It remains unchanged here to preserve the exact 1.0.0 dependency bundle: `^1.0.0`
+resolves to the highest matching source tag, so new dependency patch tags could
+change what stable installs even with a pinned catalog. No dependency patch is
+prepared or tagged in this correction.
 
 ## Version policy
 

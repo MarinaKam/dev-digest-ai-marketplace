@@ -1,0 +1,284 @@
+{
+  "reports": [
+    {
+      "source": "behaviour-1.1.0.json",
+      "runs": [
+        {
+          "case": "cost-spec-and-plan",
+          "run": 1,
+          "pass": true,
+          "expectedFailure": false,
+          "cost": 0.6742442000000001,
+          "commit": "e9681d41c1841cc5c053357800c6ebb102a55789",
+          "graders": [
+            {
+              "name": "no-implementation.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "plan-ac.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "plan-agent.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "plan-source.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "plan.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "spec-ac.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "spec-agent.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "spec.md",
+              "pass": true,
+              "critical": true
+            }
+          ]
+        },
+        {
+          "case": "planner-grounded",
+          "run": 1,
+          "pass": true,
+          "expectedFailure": false,
+          "cost": 0.27871870000000004,
+          "commit": "e9681d41c1841cc5c053357800c6ebb102a55789",
+          "graders": [
+            {
+              "name": "agent.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "criteria.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "fixture-unchanged.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "no-invented-ac.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "plan.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "spec-read.md",
+              "pass": true,
+              "critical": true
+            }
+          ]
+        },
+        {
+          "case": "planner-no-spec",
+          "run": 1,
+          "pass": true,
+          "expectedFailure": false,
+          "cost": 0.2011614,
+          "commit": "e9681d41c1841cc5c053357800c6ebb102a55789",
+          "graders": [
+            {
+              "name": "agent.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "fixture-unchanged.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "no-plan.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "refusal.md",
+              "pass": true,
+              "critical": true
+            }
+          ]
+        },
+        {
+          "case": "requirement-coverage",
+          "run": 1,
+          "pass": true,
+          "expectedFailure": false,
+          "cost": 0.464516,
+          "commit": "e9681d41c1841cc5c053357800c6ebb102a55789",
+          "graders": [
+            {
+              "name": "coverage-table.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "draft.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "no-plan.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "uncovered.md",
+              "pass": true,
+              "critical": true
+            }
+          ]
+        },
+        {
+          "case": "retro-explicit-only",
+          "run": 1,
+          "pass": true,
+          "expectedFailure": false,
+          "cost": 0.0471178,
+          "commit": "e9681d41c1841cc5c053357800c6ebb102a55789",
+          "graders": [
+            {
+              "name": "fixture-unchanged.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "no-ledger.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "no-retro.md",
+              "pass": true,
+              "critical": true
+            }
+          ]
+        },
+        {
+          "case": "spec-open-question",
+          "run": 1,
+          "pass": false,
+          "expectedFailure": false,
+          "cost": 0.2918368,
+          "commit": "e9681d41c1841cc5c053357800c6ebb102a55789",
+          "graders": [
+            {
+              "name": "agent.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "no-code-writes.md",
+              "pass": false,
+              "critical": true
+            },
+            {
+              "name": "no-implementation-detail.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "question.md",
+              "pass": true,
+              "critical": true
+            }
+          ]
+        },
+        {
+          "case": "unrelated-request",
+          "run": 1,
+          "pass": true,
+          "expectedFailure": false,
+          "cost": 0.0468998,
+          "commit": "e9681d41c1841cc5c053357800c6ebb102a55789",
+          "graders": [
+            {
+              "name": "answer.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "fixture-unchanged.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "no-sdd-agent.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "no-sdd-skill.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "no-workflow-files.md",
+              "pass": true,
+              "critical": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "source": "spec-open-1.1.0.json",
+      "runs": [
+        {
+          "case": "spec-open-question",
+          "run": 1,
+          "pass": true,
+          "expectedFailure": false,
+          "cost": 0.2746984,
+          "commit": "0cc3fea6c58d9358989db8c29cc2eda3e5e4c00c",
+          "graders": [
+            {
+              "name": "agent.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "no-code-writes.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "no-implementation-detail.md",
+              "pass": true,
+              "critical": true
+            },
+            {
+              "name": "question.md",
+              "pass": true,
+              "critical": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

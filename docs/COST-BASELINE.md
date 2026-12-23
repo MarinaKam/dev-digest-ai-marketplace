@@ -2,6 +2,10 @@
 
 Measured on 2026-12-22 with Claude Code 2.1.347 and `sdd-engineering` 1.0.0 (release candidate).
 
+Public per-run evidence: [baseline](evidence/cost-baseline.json) and
+[optimized](evidence/cost-optimized.json), including full commits, metrics and all grader verdicts.
+Resolved models: `claude-sonnet-5-5` (main session), `claude-opus-5-5` (agents).
+
 ## Result
 
 One change, loading the engineering skills on demand instead of preloading them, lowered the cost per

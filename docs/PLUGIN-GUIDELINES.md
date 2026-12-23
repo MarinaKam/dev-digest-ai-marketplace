@@ -25,6 +25,14 @@ Use `node "${CLAUDE_PLUGIN_ROOT}/hooks/agent-guard.mjs"` for the hook and
 `node "${CLAUDE_SKILL_DIR}/scripts/retro.mjs"` for retrospective scripts.
 Never write state into either installation path. Imported material retains NOTICE and full licences.
 
+## Minimum versions
+
+Version-constrained plugin dependencies require Claude Code 2.1.110 or later.
+The documented `claude plugin eval` command requires 2.1.269 or later; use that
+minimum for the full documented workflow. Scripts require Node.js 22 or later.
+Tested CLI version: 2.1.347. The minimum versions have not been separately rehearsed.
+These repository-level requirements do not change the dependency plugins' 1.0.0 bundles.
+
 ## Evals
 
 Cases live in `plugins/sdd-engineering/evals/<case>/prompt.md` with `graders/*.md` and small

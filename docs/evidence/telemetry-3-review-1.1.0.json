@@ -1,0 +1,86 @@
+{
+  "session_id": "76501bb9-7452-424f-a5f5-9f035a5cb315",
+  "date": "2026-12-23T01:44:13.895Z",
+  "claude_code_version": "2.1.347",
+  "plugins": [
+    {
+      "name": "sdd-engineering",
+      "source": "sdd-engineering@dev-digest-ai-marketplace",
+      "version": "1.1.0",
+      "path": "~/.claude/plugins/cache/dev-digest-ai-marketplace/sdd-engineering/1.1.0"
+    },
+    {
+      "name": "engineering-paved-path",
+      "source": "engineering-paved-path@dev-digest-ai-marketplace",
+      "version": "1.0.0",
+      "path": "~/.claude/plugins/cache/dev-digest-ai-marketplace/engineering-paved-path/1.0.0-75a8f24ebedc"
+    },
+    {
+      "name": "research-tools",
+      "source": "research-tools@dev-digest-ai-marketplace",
+      "version": "1.0.0",
+      "path": "~/.claude/plugins/cache/dev-digest-ai-marketplace/research-tools/1.0.0-75a8f24ebedc"
+    },
+    {
+      "name": "architecture-review",
+      "source": "architecture-review@dev-digest-ai-marketplace",
+      "version": "1.0.0",
+      "path": "~/.claude/plugins/cache/dev-digest-ai-marketplace/architecture-review/1.0.0-75a8f24ebedc"
+    }
+  ],
+  "agents": [
+    "architecture-review:architecture-reviewer",
+    "research-tools:researcher",
+    "sdd-engineering:implementation-planner",
+    "sdd-engineering:implementer",
+    "sdd-engineering:plan-verifier",
+    "sdd-engineering:spec-creator"
+  ],
+  "skills": [
+    "engineering-paved-path:drizzle-orm-patterns",
+    "engineering-paved-path:fastify-best-practices",
+    "engineering-paved-path:frontend-architecture",
+    "engineering-paved-path:mermaid-diagram",
+    "engineering-paved-path:next-best-practices",
+    "engineering-paved-path:onion-architecture",
+    "engineering-paved-path:postgresql-table-design",
+    "engineering-paved-path:react-best-practices",
+    "engineering-paved-path:react-testing-library",
+    "engineering-paved-path:security",
+    "engineering-paved-path:typescript-expert",
+    "engineering-paved-path:unit-testing",
+    "engineering-paved-path:zod",
+    "sdd-engineering:engineering-insights",
+    "sdd-engineering:run-plan",
+    "sdd-engineering:workflow-retro"
+  ],
+  "agents_started": [
+    "architecture-review:architecture-reviewer",
+    "sdd-engineering:plan-verifier"
+  ],
+  "errors": {
+    "resultErrors": 0,
+    "toolErrors": 1,
+    "permissionDenials": 0,
+    "pluginErrors": 0
+  },
+  "cost": 0.39765949999999994,
+  "is_error": false,
+  "results": [
+    {
+      "cost": 0.39765949999999994,
+      "duration_ms": 6792,
+      "is_error": false
+    },
+    {
+      "cost": 0.39765949999999994,
+      "duration_ms": 4326,
+      "is_error": false
+    },
+    {
+      "cost": 0.39765949999999994,
+      "duration_ms": 10754,
+      "is_error": false
+    }
+  ]
+}

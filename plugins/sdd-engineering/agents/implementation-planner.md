@@ -81,7 +81,7 @@ Read `.sdd-engineering.json` at the target repository root once. `specsDir` defa
   right before the implementers start, so it is fresh when the code changes.
   Never run a command that changes source files, git state or packages; never
   start dev servers, run migrations or seeds, or touch the development
-  database. The `agent-bash-guard` hook (profile `read`) enforces it.
+  database. The `agent-guard` hook (profile `read`) enforces it.
   It refuses any command that holds `$`, backticks, `<`, `>`, `(`, `)`,
   `\`, `;`, a single `&` or a newline (only the exact words `2>&1`,
   `2>/dev/null` and `>/dev/null` pass), so write one plain command per call;
@@ -256,8 +256,7 @@ about themselves:
 ## Method
 
 1. Read the spec and the map files, then the code paths the
-   change touches. Delegate heavy searching to the `research-tools:researcher` agent (or
-   `Explore`) so your own context stays on the design.
+   change touches. Delegate heavy searching to the `research-tools:researcher` agent only so your own context stays on the design.
 2. Round 1: check readiness, recommend, choose the execution mode (Steps 1-2).
    Return the Plan readiness block and stop.
    The rest runs in Round 2, after the answers.
