@@ -8,6 +8,10 @@ variables and repository-relative paths. The contributor inspects the complete b
 AI Engineering reviewer checks its contents and redacted evidence before release. CI lint checks
 known portability and secret patterns, including `docs/evidence`, but cannot replace that review.
 
+A GitHub ruleset on `main` requires a pull request with an approval from the code owner. Repository
+administrators can bypass the approval, but only through a pull request. While the project has one
+maintainer, that bypass is how the maintainer's own pull requests are merged.
+
 Owner: AI Engineering. Report a suspected issue privately through the repository security advisory
 channel when available; do not post credentials or private transcripts in an issue.
 
