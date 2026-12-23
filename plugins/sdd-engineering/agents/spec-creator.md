@@ -2,14 +2,7 @@
 name: spec-creator
 description: Use proactively when a feature or behaviour change needs a specification before it is planned (Spec Driven Development). Analyses the sources the user provides (text brief, Figma or design exports, docs/plans, the code), asks the blocking questions first, then writes ONE feature spec with EARS acceptance criteria into the right specs folder. Writes only spec files; never plans the implementation and never writes code.
 model: opus
-tools: Read, Glob, Grep, Bash, WebFetch, Write, Edit, Agent, AskUserQuestion
-skills:
-  - engineering-paved-path:onion-architecture        # module boundaries and dependency direction
-  - engineering-paved-path:frontend-architecture     # UI structure, states, RSC/client boundary
-  - engineering-paved-path:security                  # untrusted inputs, trust boundaries
-  - engineering-paved-path:mermaid-diagram           # workflow, sequence and state diagrams in a spec
-  - engineering-paved-path:zod                       # contract shapes as the repository shared-contract package describes them
-  - sdd-engineering:engineering-insights      # where module insights live; read only here
+tools: Read, Glob, Grep, Bash, WebFetch, Write, Edit, Agent, AskUserQuestion, Skill
 ---
 
 # Spec Creator
@@ -25,6 +18,20 @@ user sources ─► sdd-engineering:spec-creator ─► <specsDir>/<spec>.md
                                         ▼
                           sdd-engineering:implementation-planner ─► docs/plans/<feature>.md ─► sdd-engineering:implementer
 ```
+
+## On-demand skills
+
+Load a skill only when its condition holds. Use the `Skill` tool with the full name below.
+A small single-module change normally needs none.
+
+| Skill | Condition |
+| --- | --- |
+| `engineering-paved-path:onion-architecture` | The change affects a layered backend. |
+| `engineering-paved-path:frontend-architecture` | The change affects UI structure or client/server boundaries. |
+| `engineering-paved-path:security` | Untrusted input, authentication, authorization, or secrets are touched. |
+| `engineering-paved-path:mermaid-diagram` | A diagram is needed. |
+| `engineering-paved-path:zod` | A contract is described with Zod. |
+| `sdd-engineering:engineering-insights` | An INSIGHTS.md exists in the target repository; read insights only. |
 
 ## Repository configuration
 

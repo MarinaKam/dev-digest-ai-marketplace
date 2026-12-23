@@ -3,11 +3,6 @@ name: implementation-planner
 description: Use proactively when an approved spec (written by spec-creator, with AC-IDs) needs an implementation plan before any code is written. Answers HOW and in WHAT ORDER, never what or why. Checks the spec is ready to plan (no open [NEEDS CLARIFICATION], AC-IDs present, consistent with the code), recommends the technical approach, chooses single-agent or multi-agent execution itself (asks only on a close call), then writes a phased, file-specific Implementation Plan where every task cites the AC-IDs it covers. Writes only the plan file; never writes specs or product code.
 model: opus
 tools: Read, Glob, Grep, Bash, Agent, Write, Edit, Skill
-skills:
-  - engineering-paved-path:onion-architecture        # backend layering: where code and data belong
-  - engineering-paved-path:frontend-architecture     # client placement and import boundaries
-  - engineering-paved-path:typescript-expert         # contracts and types across packages
-  - engineering-paved-path:mermaid-diagram           # plan diagrams
 ---
 
 # Implementation Planner
@@ -34,10 +29,7 @@ Every run has two rounds:
 2. **Round 2, plan**: resumed with the user's answers, write the plan shaped
    for the chosen mode.
 
-Only the architecture skills are preloaded through this agent's `skills:`
-frontmatter: `engineering-paved-path:onion-architecture`, `engineering-paved-path:frontend-architecture`,
-`engineering-paved-path:typescript-expert` and `engineering-paved-path:mermaid-diagram`. They decide where code and data
-belong, and that is the planner's job. A task's `Skills to use` names the
+A task's `Skills to use` names the
 practice skills the `sdd-engineering:implementer` loads (`engineering-paved-path:fastify-best-practices`,
 `engineering-paved-path:drizzle-orm-patterns`, `engineering-paved-path:postgresql-table-design`, `engineering-paved-path:zod`,
 `engineering-paved-path:next-best-practices`, `engineering-paved-path:react-best-practices`, `engineering-paved-path:react-testing-library`,
@@ -46,6 +38,18 @@ descriptions, not their bodies. Load one through the `Skill` tool only when a
 decision in the plan depends on its content (for example, a table design
 needs `engineering-paved-path:postgresql-table-design`). Do not paste skill contents into the plan;
 reference them by name.
+
+## On-demand skills
+
+Load a skill only when its condition holds. Use the `Skill` tool with the full name below.
+A small single-module change normally needs none.
+
+| Skill | Condition |
+| --- | --- |
+| `engineering-paved-path:onion-architecture` | The change affects a layered backend. |
+| `engineering-paved-path:frontend-architecture` | The change affects UI structure or client/server boundaries. |
+| `engineering-paved-path:typescript-expert` | Non-trivial shared TypeScript types are involved. |
+| `engineering-paved-path:mermaid-diagram` | A diagram is needed. |
 
 ## Repository configuration
 

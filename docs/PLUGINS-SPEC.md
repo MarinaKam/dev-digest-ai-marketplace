@@ -73,7 +73,7 @@ Not carried over: product specs, secrets, caches, eval workspaces, `tile.json`, 
 ### Cost experiment
 
 - R24. `docs/COST-BASELINE.md` measures one fixed scenario, "prepare a spec and a plan for a small feature", at least three runs per variant, same model, same fixture, same graders. It records plugin and commit SHA, model, input, output and cache tokens, API and tool calls, median cost and latency, pass rate, critical errors, and cost per successful workflow.
-- R25. One change only: duplicated and rarely needed instructions move out of the agent prompts into references read on demand. Model and routing stay as they are.
+- R25. One change only: `spec-creator` and `implementation-planner` load engineering-paved-path skills on demand through the Skill tool instead of preloading them through frontmatter; `spec-creator` likewise loads engineering-insights only when an INSIGHTS.md exists. Each skill has a concrete loading condition; a small single-module change normally needs none. Model and routing stay as they are.
 - R26. The change ships only when the pass rate does not drop, no new critical miss appears, and cost or latency falls. A difference inside the spread of the runs is reported as no measurable saving.
 
 ## 4. Acceptance criteria
@@ -114,3 +114,4 @@ the wording above where the two differ.
 - D12 (AC2, AC3). The installation proof uses the hosted catalog, project scope and no `--plugin-dir`. The consumer repository commits `.claude/settings.json`, never `settings.local.json`.
 - D13 (section 5). The stable catalog needs real commit SHAs, so it is created after the 1.0.0 tags.
 - D14. The homework demo shows the repository and its catalog file, the published site with search and copy, the installation in another repository, the workflow, the update to 1.1.0 and the return through the stable channel.
+- D15 (R25). Choose conditional skill loading over moving duplicated instructions: the prompt split saves about 4 KB, while frontmatter-preloaded skills weigh 54 KB in `spec-creator` and 44 KB in `implementation-planner` on every run, relevant or not. This targets the larger unconditional context cost while keeping the original prompt instructions together. These sizes motivate the candidate; measured savings and quality remain subject to R24–R26.
