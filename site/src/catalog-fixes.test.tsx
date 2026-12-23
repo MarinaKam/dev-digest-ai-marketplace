@@ -28,3 +28,14 @@ it('getting started copies the short add command and defaults to the project ins
   await user.selectOptions(screen.getByLabelText(en.choosePlugin), 'architecture-review');
   expect(screen.getByText('claude plugin install architecture-review@dev-digest-ai-marketplace --scope project')).toBeVisible();
 });
+
+it('rollback copies the reviewed stable catalog URL', async () => {
+  const user = userEvent.setup();
+  const copy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+  render(<GettingStarted entries={[entry(), entry({ id: 'plugin:sdd-engineering', name: 'sdd-engineering' })]} />);
+  const expected = '/plugin marketplace add https://raw.githubusercontent.com/MarinaKam/dev-digest-ai-marketplace/main/channels/stable/marketplace.json';
+  expect(en.stableAdd).toBe(expected);
+  const command = screen.getByText(expected);
+  await user.click(within(command.parentElement!).getByRole('button'));
+  expect(copy).toHaveBeenCalledWith(expected);
+});

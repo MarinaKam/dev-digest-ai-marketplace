@@ -14,7 +14,7 @@
         "url": "https://github.com/MarinaKam/dev-digest-ai-marketplace.git",
         "path": "plugins/engineering-paved-path",
         "ref": "engineering-paved-path--v1.0.0",
-        "sha": "FULL_COMMIT_SHA"
+        "sha": "75a8f24ebedc26dd946bc29cd5350f41cb992c43"
       },
       "description": "Practical skills for TypeScript, web applications, data and testing."
     },
@@ -25,7 +25,7 @@
         "url": "https://github.com/MarinaKam/dev-digest-ai-marketplace.git",
         "path": "plugins/research-tools",
         "ref": "research-tools--v1.0.0",
-        "sha": "FULL_COMMIT_SHA"
+        "sha": "75a8f24ebedc26dd946bc29cd5350f41cb992c43"
       },
       "description": "Read-only research with cited evidence."
     },
@@ -36,7 +36,7 @@
         "url": "https://github.com/MarinaKam/dev-digest-ai-marketplace.git",
         "path": "plugins/architecture-review",
         "ref": "architecture-review--v1.0.0",
-        "sha": "FULL_COMMIT_SHA"
+        "sha": "75a8f24ebedc26dd946bc29cd5350f41cb992c43"
       },
       "description": "Review changed files against written repository architecture rules."
     },
@@ -47,7 +47,7 @@
         "url": "https://github.com/MarinaKam/dev-digest-ai-marketplace.git",
         "path": "plugins/sdd-engineering",
         "ref": "sdd-engineering--v1.0.0",
-        "sha": "FULL_COMMIT_SHA"
+        "sha": "75a8f24ebedc26dd946bc29cd5350f41cb992c43"
       },
       "description": "Turn a feature brief into a spec, plan, implementation and verified review."
     }

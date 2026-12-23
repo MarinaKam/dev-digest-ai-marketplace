@@ -17,3 +17,13 @@ test('each CI job installs locked site dependencies before dependent consumers',
   const docs = readFileSync(new URL('../CONTRIBUTING.md', import.meta.url), 'utf8');
   for (const command of ['npm test', 'node scripts/build-index.mjs']) assert.ok(docs.indexOf('npm --prefix site ci') < docs.indexOf(command));
 });
+
+test('stable validation has release tags and strict file validation', () => {
+  const workflow = parse(readFileSync(new URL('../.github/workflows/validate.yml', import.meta.url), 'utf8'));
+  const checkout = workflow.jobs.harness.steps.find(step => step.uses?.startsWith('actions/checkout@'));
+  assert.ok(checkout.with?.['fetch-depth'] === 0 || checkout.with?.['fetch-tags'] === true);
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.match(pkg.scripts.validate, /claude plugin validate --strict channels\/stable\/marketplace\.json/);
+  const lint = readFileSync(new URL('./lint-plugins.mjs', import.meta.url), 'utf8');
+  assert.match(lint, /checkStableCatalog\(root\)/);
+});

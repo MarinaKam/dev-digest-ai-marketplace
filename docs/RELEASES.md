@@ -1,6 +1,7 @@
 # Releases, update and rollback
 
-Status: release tags, hosted install, stable catalog and rehearsal evidence are pending.
+Status: four 1.0.0 tags exist locally and on origin; hosted project installation is proven.
+The reviewed stable file is prepared for main; the 1.1.0 tag and update/rollback rehearsal remain pending.
 Owner: AI Engineering.
 
 ## Version policy
@@ -18,10 +19,14 @@ are immutable; never reuse a version or move a tag.
    sdd-engineering. Use `claude plugin tag` following the installed CLI help. Tag names are
    `<plugin>--v<version>`. Confirm the target commit and push tags only as an authorized release.
 4. Update the evidence table. Never fill a SHA or result with a guessed value.
-5. Only after 1.0.0 tags exist, create the stable branch with its own
-   `.claude-plugin/marketplace.json`, name `dev-digest-ai-marketplace-stable`.
-   Entries use a git-subdir source: repository url, plugin path, ref set to the release tag,
-   and sha set to the full real commit SHA. Keep component/version ownership in plugin manifests.
+5. After the 1.0.0 tags exist locally, run `node scripts/build-stable-catalog.mjs --write`.
+   Review `channels/stable/marketplace.json` and the generator in a pull request to main.
+   The catalog name is `dev-digest-ai-marketplace-stable`; each git-subdir entry has the
+   repository URL, plugin path, release tag in ref and full tag commit in sha.
+   Run `node scripts/build-stable-catalog.mjs --check`, `npm run validate` and
+   `npm run lint -- --base main`. CI uses `fetch-depth: 0` so tag checks cannot silently
+   run without tags. Missing tags or mismatched catalog fields fail; never move a release tag
+   to satisfy the check. Merge the reviewed file before advertising the raw main URL.
 6. Prove hosted installation in another repository with project scope, no --plugin-dir.
    Commit `.claude/settings.json`, never settings.local.json. Record `claude plugin list --json`
    and session telemetry for every plugin, plus one complete workflow.
@@ -42,7 +47,7 @@ Remove the consumer first, then dependencies, using the same project scope as in
 /plugin uninstall architecture-review@dev-digest-ai-marketplace --scope project
 /plugin uninstall research-tools@dev-digest-ai-marketplace --scope project
 /plugin uninstall engineering-paved-path@dev-digest-ai-marketplace --scope project
-/plugin marketplace add MarinaKam/dev-digest-ai-marketplace#stable
+/plugin marketplace add https://raw.githubusercontent.com/MarinaKam/dev-digest-ai-marketplace/main/channels/stable/marketplace.json
 /plugin install sdd-engineering@dev-digest-ai-marketplace-stable --scope project
 /reload-plugins
 ```
@@ -54,7 +59,9 @@ If any resolved dependency is unexpected, stop the rehearsal and report the actu
 
 ## 1.1.0 rehearsal
 
-Version 1.1.0 is prepared; behavioral validation, tags and hosted rehearsal remain pending.
+Version 1.1.0 is prepared. Recorded behavioral results are below;
+release tagging and hosted update/rollback rehearsal remain pending. No model calls were made
+for this catalog change.
 
 Only 1.1.0 adds the mandatory requirement-to-criterion coverage table and planner rejection of
 uncovered mandatory requirements. Both versions run the shared suite; the since-1.1.0 case is an
@@ -65,10 +72,10 @@ after rollback, and smoke evidence after rollback.
 
 | Plugin/version | Tag | Commit SHA | Eval result |
 |---|---|---|---|
-| engineering-paved-path 1.0.0 | pending | pending | not run |
-| research-tools 1.0.0 | pending | pending | not run |
-| architecture-review 1.0.0 | pending | pending | not run |
-| sdd-engineering 1.0.0 | pending | pending | see below |
+| engineering-paved-path 1.0.0 | engineering-paved-path--v1.0.0 | 75a8f24ebedc26dd946bc29cd5350f41cb992c43 | hosted install/load pass; no standalone behavioral eval recorded |
+| research-tools 1.0.0 | research-tools--v1.0.0 | 75a8f24ebedc26dd946bc29cd5350f41cb992c43 | hosted install/load pass; no standalone behavioral eval recorded |
+| architecture-review 1.0.0 | architecture-review--v1.0.0 | 75a8f24ebedc26dd946bc29cd5350f41cb992c43 | hosted install/load pass; no standalone behavioral eval recorded |
+| sdd-engineering 1.0.0 | sdd-engineering--v1.0.0 | 75a8f24ebedc26dd946bc29cd5350f41cb992c43 | shared suite pass; requirement-coverage expected failure (below) |
 
 ### Behavior evals of sdd-engineering 1.0.0
 
@@ -89,3 +96,46 @@ Release candidate, 2026-12-22, one run per case, main session on Sonnet, `script
 
 On the first attempt of planner-no-spec the agent refused correctly and wrote no plan, but the text check
 did not know the wording "there's no spec to plan from". The check was widened and the case ran again.
+
+### Hosted installation evidence
+
+Owner-provided evidence, 2026-12-23 UTC: installed from the hosted marketplace in another
+repository, with project scope and without `--plugin-dir`. `sdd-engineering` resolved to
+1.0.0; engineering-paved-path, research-tools and architecture-review each resolved to
+`1.0.0-75a8f24ebedc`. `claude plugin list --json` reported no errors.
+This records the supplied installation result, not a new run or proof of the new raw URL,
+1.1.0 update, rollback, or a post-rollback model smoke eval.
+
+### Behavior evals of sdd-engineering 1.1.0
+
+Owner-provided results; reused unchanged evidence is identified explicitly.
+
+| Case | Result |
+|---|---|
+| requirement-coverage | pass on 1.1.0; failed on 1.0.0 |
+| planner-grounded | pass |
+| planner-no-spec | pass |
+| cost-spec-and-plan | pass |
+| retro-explicit-only | pass |
+| unrelated-request | pass |
+| spec-open-question | pass on the second run; the first run wrote the spec under another file name than the check expected, so the prompt now names the path |
+| review-gate | pass at e4aaf80; relevant files unchanged |
+| run-plan-delegates | pass at e4aaf80; relevant files unchanged |
+| verifier-acceptance | pass at e4aaf80; relevant files unchanged |
+
+### URL catalog compatibility
+
+The supplied official [hosting reference](https://code.claude.com/docs/en/plugins/host-marketplace)
+allows a hosted marketplace.json URL and independently fetched public git-subdir sources;
+relative paths do not work for URL-only catalogs. The [CLI reference](https://code.claude.com/docs/en/plugins/cli-reference)
+accepts the raw HTTPS URL and validates a marketplace.json file path. The
+[dependency reference](https://code.claude.com/docs/en/plugins/dependencies)
+resolves an unqualified dependency name in the declaring plugin's marketplace, and resolves
+version ranges against the plugin source repository's tags, including git-subdir sources.
+Thus the URL catalog supports this dependency graph; it does not freeze range resolution.
+
+Shell command to register stable after publication:
+
+```sh
+claude plugin marketplace add https://raw.githubusercontent.com/MarinaKam/dev-digest-ai-marketplace/main/channels/stable/marketplace.json
+```
