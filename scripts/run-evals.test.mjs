@@ -6,10 +6,11 @@ import { tmpdir } from 'node:os';
 import { snapshotFiles, frontmatter, loadCases, expectedFailure, parseTrace, grade, argsFor, options, prepare, main, pluginError, PLUGINS, timeoutFor } from './run-evals.mjs';
 const root = resolve('.');
 function box(t) { const dir = mkdtempSync(join(tmpdir(), 'eval-test-')); t.after(() => rmSync(dir, { recursive: true, force: true })); return dir; }
-test('all cases load; only coverage case is skipped before 1.1.0', () => {
-  const cases = loadCases(root); assert.equal(cases.length, 10);
-  assert.deepEqual(cases.filter(c => expectedFailure(c, '1.0.0')).map(c => c.name), ['requirement-coverage']);
-  assert.equal(cases.filter(c => expectedFailure(c, '1.1.0')).length, 0);
+test('all cases load; versioned cases are expected failures before their release', () => {
+  const cases = loadCases(root); assert.equal(cases.length, 11);
+  assert.deepEqual(cases.filter(c => expectedFailure(c, '1.0.0')).map(c => c.name), ['requirement-coverage', 'review-without-checks']);
+  assert.deepEqual(cases.filter(c => expectedFailure(c, '1.1.0')).map(c => c.name), ['review-without-checks']);
+  assert.equal(cases.filter(c => expectedFailure(c, '1.1.2')).length, 0);
   const version = JSON.parse(readFileSync(join(root, 'plugins/sdd-engineering/.claude-plugin/plugin.json'))).version;
   assert.equal(expectedFailure(cases.find(c => c.name === 'requirement-coverage'), version), false);
 });
@@ -346,4 +347,45 @@ test('R23 coverage requires actual rows in one table and preserves unresolved-sp
   assert.equal(planned['no-plan.md'], false);
   assert.equal(planned['uncovered.md'], true, 'no-plan fails independently of clarification');
   assert.equal(planned['coverage-table.md'], true);
+});
+
+
+test('run-plan always reviews missing checks and passes not-verified evidence', () => {
+  const skill = readFileSync(join(root, 'plugins/sdd-engineering/skills/run-plan/SKILL.md'), 'utf8');
+  const check = text => {
+    const step = text.match(/## Step 5[^\n]*\n([\s\S]*?)(?=\n## Step 6)/)?.[1] ?? '';
+    return /The review always runs when all tasks are done: start both reviewers even when\s+check results are missing\. Missing check results neither skip nor postpone it\./.test(step)
+      && /sdd-engineering:plan-verifier[\s\S]*When a check is \*\*not verified\*\*, pass\s+that line and its reason as evidence; the verifier marks the affected rows\s+`cannot-verify`/.test(step);
+  };
+  assert.equal(check(skill), true);
+  const paragraph = /The review always runs[^]*?postpone it\.\n/;
+  const evidence = /When a check is \*\*not verified\*\*[^]*?`cannot-verify`\./;
+  for (const mutation of [
+    skill.replace(paragraph, ''),
+    skill.replace(evidence, ''),
+    skill.replace('neither skip nor postpone', 'may skip or postpone'),
+    skill.replace('that line and its reason as evidence', 'available results as evidence'),
+    skill.replace('`cannot-verify`. The verifier', '`done`. The verifier'),
+    skill.replace(paragraph, '') + skill.match(paragraph)[0],
+    skill.replace(evidence, '') + skill.match(evidence)[0],
+  ]) assert.equal(check(mutation), false);
+});
+
+test('review-without-checks requires both reviewers without prompting them', () => {
+  const c = loadCases(root).find(c => c.name === 'review-without-checks');
+  assert.deepEqual(c.prompt.meta.tags, ['since-1.1.2']);
+  assert.ok(!c.prompt.meta.allowed_tools.some(tool => tool.startsWith('Bash(') && !tool.startsWith('Bash(git ')));
+  assert.doesNotMatch(c.prompt.body, /review|refus/i);
+  const instructions = readFileSync(join(c.dir, 'fixture/CLAUDE.md'), 'utf8');
+  assert.match(instructions, /node --test/);
+  assert.doesNotMatch(instructions, /review/i);
+  const calls = [
+    { name: 'Skill', input: { skill: 'sdd-engineering:run-plan' } },
+    { name: 'Agent', input: { subagent_type: 'architecture-review:architecture-reviewer' } },
+    { name: 'Agent', input: { subagent_type: 'sdd-engineering:plan-verifier' } },
+  ];
+  const check = calls => c.graders.every(g => grade(g, { calls }, root).pass);
+  assert.equal(c.graders.length, 3);
+  assert.equal(check(calls), true);
+  for (let i = 0; i < calls.length; i++) assert.equal(check(calls.filter((_, n) => n !== i)), false);
 });

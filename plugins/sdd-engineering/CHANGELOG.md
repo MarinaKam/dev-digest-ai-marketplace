@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2 - 2026-12-23
+
+- Always start both run-plan reviewers after tasks finish, passing unavailable checks as not-verified evidence and reporting affected acceptance criteria.
+- Add a review-without-checks eval and static regression coverage.
+
 ## 1.1.1 - 2026-12-22
 
 - Align research delegation with the installed guard; correct hook and cached retro script references, and identify the spec or plan in ledger labels.
