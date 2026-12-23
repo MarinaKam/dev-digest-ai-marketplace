@@ -11,6 +11,7 @@ captures are trusted observations, not signed provenance or proof of complete wo
 - [cost-optimized.json](cost-optimized.json): optimized run metrics with the same scenario fingerprint.
 - [behaviour-1.0.0.json](behaviour-1.0.0.json): all retained 1.0.0 attempts, including failures and retries, grouped by source report.
 - [behaviour-1.1.0.json](behaviour-1.1.0.json): retained 1.1.0 attempts and separate spec-open retry.
+- [planner-rejection-1.1.1.md](planner-rejection-1.1.1.md): written by hand from one hosted 1.1.1 session; the planner refuses a specification with an uncovered mandatory requirement.
 - [stable-smoke/spec.md](stable-smoke/spec.md): copy of the consumer's smoke-list-tasks specification; describes status --quiet.
 - [stable-smoke/plan.md](stable-smoke/plan.md): copy of the consumer's smoke-list-tasks plan; describes status --quiet.
 
