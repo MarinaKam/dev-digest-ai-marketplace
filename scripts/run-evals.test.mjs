@@ -360,6 +360,7 @@ test('run-plan always reviews missing checks and passes not-verified evidence', 
       && /^- `sdd-engineering:plan-verifier` with the plan path/m.test(step)
       && /A run whose tasks are done is not finished until both reviewers have answered\./.test(step)
       && /The main session never writes task code or tests itself, however small the task:/.test(implementation)
+      && /A new\s+failure is recorded as a finding for the fix loop \(Step 6\), and the review starts anyway\./.test(implementation)
       && /sdd-engineering:plan-verifier[\s\S]*When a check is \*\*not verified\*\*, pass\s+that line and its reason as evidence; the verifier marks the affected rows\s+`cannot-verify`/.test(step);
   };
   assert.equal(check(skill), true);
@@ -374,6 +375,7 @@ test('run-plan always reviews missing checks and passes not-verified evidence', 
     skill.replace(verifierDispatch, ''),
     skill.replace(reviewCompletion, ''),
     skill.replace(delegation, ''),
+    skill.replace('failure is recorded as a finding for the fix loop (Step 6), and the review starts anyway.', 'failure goes to the `sdd-engineering:implementer` of the task that owns the failing file before the review starts.'),
     skill.replace(paragraph, ''),
     skill.replace(evidence, ''),
     skill.replace('neither skip nor postpone', 'may skip or postpone'),
@@ -404,11 +406,12 @@ test('review-without-checks requires both reviewers without prompting them', () 
   assert.doesNotMatch(instructions, /review/i);
   const calls = [
     { name: 'Skill', input: { skill: 'sdd-engineering:run-plan' } },
+    { name: 'Agent', input: { subagent_type: 'sdd-engineering:implementer' } },
     { name: 'Agent', input: { subagent_type: 'architecture-review:architecture-reviewer' } },
     { name: 'Agent', input: { subagent_type: 'sdd-engineering:plan-verifier' } },
   ];
   const check = calls => c.graders.every(g => grade(g, { calls }, root).pass);
-  assert.equal(c.graders.length, 3);
+  assert.equal(c.graders.length, 4);
   assert.equal(check(calls), true);
   for (let i = 0; i < calls.length; i++) assert.equal(check(calls.filter((_, n) => n !== i)), false);
 });

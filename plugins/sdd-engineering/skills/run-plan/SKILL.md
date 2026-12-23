@@ -142,8 +142,7 @@ concern recorded; `NEEDS_CONTEXT` / `BLOCKED` → its dependents wait, retry
 once with the missing fact, then the run stops.
 
 When all tasks are done, run the baseline checks once and compare. A new
-failure goes to the `sdd-engineering:implementer` of the task that owns the failing file
-before the review starts. A check that cannot run is recorded as **not verified**
+failure is recorded as a finding for the fix loop (Step 6), and the review starts anyway. A check that cannot run is recorded as **not verified**
 with the command and the reason, and the run continues to Step 5.
 
 ## Step 5 — review, in parallel
