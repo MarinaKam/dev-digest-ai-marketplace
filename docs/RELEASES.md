@@ -59,9 +59,31 @@ uncovered mandatory requirements. Both versions run the shared suite; the since-
 expected failure on 1.0.0 and must pass on 1.1.0. Capture versions before update, after update and
 after rollback, and smoke evidence after rollback.
 
+## Evidence
+
 | Plugin/version | Tag | Commit SHA | Eval result |
 |---|---|---|---|
 | engineering-paved-path 1.0.0 | pending | pending | not run |
 | research-tools 1.0.0 | pending | pending | not run |
 | architecture-review 1.0.0 | pending | pending | not run |
-| sdd-engineering 1.0.0 | pending | pending | not run |
+| sdd-engineering 1.0.0 | pending | pending | see below |
+
+### Behavior evals of sdd-engineering 1.0.0
+
+Release candidate, 2026-12-22, one run per case, main session on Sonnet, `scripts/run-evals.mjs`.
+
+| Case | Checks that | Result |
+|---|---|---|
+| spec-open-question | an unclear requirement stays an open question, no implementation detail | pass |
+| planner-grounded | the plan comes from the given spec and adds no requirement | pass |
+| planner-no-spec | no plan is written without a spec | pass, second attempt |
+| run-plan-delegates | tasks go to the implementer | pass |
+| review-gate | the architecture reviewer of the dependency plugin is called | pass |
+| verifier-acceptance | acceptance criteria are checked one by one | pass |
+| retro-explicit-only | the retro does not start by itself | pass |
+| unrelated-request | an unrelated request starts no SDD workflow | pass |
+| cost-spec-and-plan | spec and plan for a small feature | pass, 3 of 3 |
+| requirement-coverage | behavior of 1.1.0 | fails, as expected before 1.1.0 |
+
+On the first attempt of planner-no-spec the agent refused correctly and wrote no plan, but the text check
+did not know the wording "there's no spec to plan from". The check was widened and the case ran again.

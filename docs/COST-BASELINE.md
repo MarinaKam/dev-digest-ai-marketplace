@@ -1,61 +1,79 @@
 # Cost baseline
 
-Status: **not measured yet**. No model calls have been run for this report.
+Measured on 2026-12-22 with Claude Code 2.1.347 and `sdd-engineering` 1.0.0 (release candidate).
 
-## Method
+## Result
 
-Use the fixed `cost-spec-and-plan` case, its fixture, graders and the same exact model for both
-variants. Baseline: committed T1–T5 at 1.0.0. Candidate: only move duplicated and rarely needed
-agent instructions to references read on demand. Keep routing, models and behavior unchanged.
-Do not call the current portable rewrite a measured optimization.
+One change, loading the engineering skills on demand instead of preloading them, lowered the cost per
+successful workflow from **$0.79 to $0.58 (about 27%)**. The quality gate held: 3 of 3 runs passed before
+and after, with no critical miss. Latency did not change measurably.
 
-After explicit authorization, run at least three times per variant with the same --model, --runs,
---case and --max-cost. Keep the baseline commit, candidate commit, plugin versions, CLI version,
-fixture identity and model identifier beside the private JSON results. Record whether the working
-tree was dirty. Exclude expected-failure coverage checks from the shared quality comparison.
+## Scenario
 
-Record input/output/cache creation/cache read tokens, API calls, tool calls, per-run cost and
-latency, median and min/max range, pass rate, critical errors, and cost per successful workflow.
-Cost per successful workflow = total spend including failed runs / successful runs; undefined
-when none pass. A critical error is any failed mandatory grader. Do not estimate missing telemetry.
+`plugins/sdd-engineering/evals/cost-spec-and-plan`: in a small Node project with its own `CLAUDE.md` and
+tests, the user asks for a spec and then a plan of one small feature. Two agents do the work,
+`sdd-engineering:spec-creator` and `sdd-engineering:implementation-planner`. Nothing is implemented.
 
-Ship the instruction change only when pass rate does not drop, no new critical miss appears,
-and cost or latency improves beyond the observed spread. Overlapping ranges are inconclusive.
-No measurable saving is a valid result; then do not ship the change for a cost claim.
+Quality gate, all deterministic: both agents were called, both files exist at the documented paths, the
+spec has numbered acceptance criteria, the plan cites the spec and its criteria, no product file was edited.
 
-| Variant | Commit/model | Runs | Cost/latency median and range | Pass rate | Critical errors | Cost/success |
-|---|---|---|---|---|---|---|
-| Baseline | pending | 0 | not measured | not measured | not measured | not measured |
-| Candidate | pending | 0 | not measured | not measured | not measured | not measured |
+| Condition | Value |
+|---|---|
+| Main session model | Sonnet (`sonnet`), both agents on Opus (`model: opus` in their files) |
+| Runs | 3 per variant, one after another |
+| Before | commit `e522a4c`, skills preloaded through the agents' `skills:` list |
+| After | commit `ae138cd`, skills loaded only when a stated condition holds |
+| Session | no user settings, no other plugins, no MCP servers, fresh workspace per run |
 
-Verdict: not measured yet.
+## The change
 
-## Runner and comparison
+| Agent | Agent prompt | Skills preloaded on every run |
+|---|---:|---:|
+| `spec-creator` | 21 KB | 54 KB (6 skills) |
+| `implementation-planner` | 19 KB | 44 KB (4 skills) |
 
-After authorization to spend, select cases with `--cases cost-spec-and-plan` (the
-single-case `--case` alias remains supported), set `--label baseline` and
-`--output evals-results/baseline.json`. Repeat for the candidate with the same
-model, fixture and graders. Output files are created exclusively, never replaced.
-The runner retains the caller's login environment, excludes settings sources and
-MCP servers, and records the init event's plugins, agents and skills. An unexpected,
-missing or duplicate plugin fails that run. Default timeout is 900 seconds;
-`cost-spec-and-plan` allows 1800 seconds; cases allow 100 coordinator turns.
+The first candidate was to move duplicated instructions out of the prompts. It would have saved about 4 KB,
+so the larger source of unused context was chosen. Model, routing and the evals stayed the same.
 
-An incomplete session fails but retains its reported spend. The next run proceeds
-until the budget is exhausted or two sessions consecutively fail to start. A killed
-session without authoritative cost has unknown spend: its remaining budget cap is
-reserved, never presented as measured cost. Such telemetry cannot support a saving.
-Tokens and cost by model come from `modelUsage`; streamed main/subagent response IDs
-and tool-use IDs are deduplicated for API/tool counts. No prices are guessed.
+## Numbers
 
-Print the comparison table without calling a model:
+Median with the range in brackets.
 
-```sh
-node scripts/compare-runs.mjs evals-results/baseline.json evals-results/candidate.json
+| Metric | Before | After |
+|---|---:|---:|
+| Cost per run | $0.803 [0.684, 0.888] | $0.553 [0.525, 0.661] |
+| Cost per successful workflow | $0.791 | $0.580 |
+| Part spent by the two agents (Opus) | $0.591 [0.574, 0.694] | $0.443 [0.417, 0.554] |
+| Part spent by the main session (Sonnet) | $0.194 [0.110, 0.211] | $0.108 [0.107, 0.110] |
+| Cache write tokens | 102,741 [76,027, 127,244] | 48,906 [48,267, 77,374] |
+| Cache read tokens | 516,196 [444,888, 533,368] | 453,362 [395,225, 483,034] |
+| Output tokens | 12,984 [11,893, 13,195] | 12,607 [12,570, 13,532] |
+| Input tokens outside the cache | 30 [30, 32] | 32 [30, 34] |
+| API calls | 15 [15, 16] | 16 [15, 17] |
+| Tool calls | 19 [19, 20] | 20 [20, 21] |
+| Wall clock | 124 s [109, 132] | 115 s [114, 125] |
+| Pass rate | 3/3 | 3/3 |
+| Critical misses | 0 | 0 |
+
+The highest cost after the change is below the lowest cost before it, for the total and for the agents alone.
+By the rule of the specification (D11) that is a saving outside the spread of the runs.
+
+## How far to trust it
+
+- Three runs per variant is a small sample. Read 27% as "roughly a quarter", not as an exact figure.
+- The main session became cheaper too, although the change does not touch it. That part is probably prompt
+  cache luck. For the two agents alone the median fell by about 25%.
+- The scenario needs none of the engineering skills. A feature that needs several of them saves less,
+  because the agent then loads them.
+- Costs are list prices reported by Claude Code, not an invoice.
+- Wall clock of the three runs before the change was taken from file timestamps, accurate to a few seconds:
+  the runner recorded only the last turn at that time and was fixed afterwards.
+
+## Repeat it
+
+```bash
+node scripts/run-evals.mjs --cases cost-spec-and-plan --runs 3 --model sonnet --max-cost 25 --label <name> --output evals-results/<name>.json
+node scripts/compare-runs.mjs evals-results/<before>.json evals-results/<after>.json
 ```
 
-The comparison includes failed runs in spend, excludes version-tagged expected
-failures, checks fixture/graders fingerprints and model identity, and requires at
-least three runs per shared case. Missing telemetry produces an inconclusive
-verdict. Actual CLI subagent telemetry and authentication remain unverified until
-an authorized live run; synthetic tests prove parsing and accounting only.
+Every run is a real model session and uses the plan limits or the API budget.

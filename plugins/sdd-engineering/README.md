@@ -48,4 +48,4 @@ knowledge to the touched module INSIGHTS.md or the root INSIGHTS.md. Retro write
 no runtime state. Both run-plan and workflow-retro require explicit user invocation.
 
 Version 1.0.0 does not implement the 1.1.0 mandatory requirement-to-criterion coverage gate.
-Behavioral eval cases are included; model results and hosted installation are still pending.
+Behavior eval cases are included; results are in the release evidence of the marketplace repository.

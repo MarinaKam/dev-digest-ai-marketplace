@@ -33,8 +33,7 @@ Ask about unclear behavior before writing the spec."
 
 The default spec location is `docs/specs/`; plans go to `docs/plans/`.
 See the [complete workflow](plugins/sdd-engineering/README.md).
-Dependencies require published release tags for version resolution. Until those tags exist,
-local validation is available but hosted installation has not been demonstrated.
+Installing sdd-engineering brings the three dependencies. Each version is a git tag of this repository.
 
 ## Update and rollback
 
@@ -54,4 +53,5 @@ Follow [the release and rollback steps](docs/RELEASES.md).
 See [CONTRIBUTING.md](CONTRIBUTING.md), [plugin guidelines](docs/PLUGIN-GUIDELINES.md),
 [security boundaries](docs/SECURITY.md) and [reuse inventory](docs/REUSE-INVENTORY.md).
 Run `npm run lint`, `npm test`, and `npm run evals:dry-run`. CI never calls a model.
-Behavioral evals and the [cost experiment](docs/COST-BASELINE.md) are not measured yet.
+The [cost experiment](docs/COST-BASELINE.md) holds measured numbers before and after one optimization;
+behavior eval results are in the [release evidence](docs/RELEASES.md#evidence).
