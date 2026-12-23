@@ -27,7 +27,7 @@ for (const plugin of ['sdd-engineering', 'research-tools']) {
   });
   test(`${plugin}: Bash read policy and sibling mutations`, t => {
     const dir = box(t);
-    for (const command of ['git status --short', 'cat README.md', 'find . -name "*.md"', 'git log --oneline | head -5'])
+    for (const command of ['git status --short', 'cat README.md', 'find . -name "*.md"', 'git log --no-ext-diff --no-textconv --oneline | head -5'])
       assert.equal(call(plugin, dir, { tool_name: 'Bash', tool_input: { command } }).status, 0, command);
     for (const command of ['touch x', 'echo x > x', 'git diff --output=x', 'find . -exec touch x', 'sort -o x y', 'git -c alias.x=bad x', 'cat $(touch x)', 'cat x; touch y', 'npm test', 'cat x\ntouch y'])
       assert.equal(call(plugin, dir, { tool_name: 'Bash', tool_input: { command } }).status, 2, command);
@@ -79,4 +79,54 @@ test('delegation cannot hand write authority to another agent', t => {
   for (const subagent_type of ['sdd-engineering:implementer', 'general-purpose', 'Explore'])
     assert.equal(call('sdd-engineering', dir, { tool_name: 'Agent', tool_input: { subagent_type } }).status, 2);
   assert.equal(call('sdd-engineering', dir, { tool_name: 'Agent', tool_input: { subagent_type: 'research-tools:researcher' } }).status, 0);
+});
+
+for (const plugin of ['sdd-engineering', 'research-tools']) {
+  test(`${plugin}: printf, directory escapes and git executable filters are refused at hook CLI`, t => {
+    const dir = box(t);
+    mkdirSync(join(dir, 'sub'));
+    symlinkSync(resolve(dir, '..'), join(dir, 'outside'));
+    const run = command => call(plugin, dir, {tool_name:'Bash',tool_input:{command}});
+    for (const command of ["printf -v HOME x", 'cd ..', 'cd /', 'cd outside', 'git -C .. status',
+      'git -C / status', 'git -C outside status', 'git -C sub -C ../.. status',
+      'cd outside/..', 'git -C outside/.. status', 'cd sub || cd ..', 'cd sub | git -C .. status', 'cd', 'cd -', 'git -C']) {
+      assert.equal(run(command).status, 2, command);
+    }
+    for (const sub of ['diff','log','show']) {
+      for (const suffix of ['', '--no-ext-diff', '--no-textconv', '-- --no-ext-diff --no-textconv', '--src-prefix --no-ext-diff --no-textconv']) {
+        const result = run(`git ${sub} ${suffix}`);
+        assert.equal(result.status, 2);
+        assert.match(result.stderr, /--no-ext-diff --no-textconv/);
+      }
+      for (const prefix of ['git', 'git -C sub', `git -C '${dir}'`]) {
+        assert.equal(run(`${prefix} ${sub} --no-ext-diff --no-textconv`).status, 0);
+      }
+      for (const flag of ['--ext-diff', '--ext', '--textconv', '--text']) {
+        assert.equal(run(`git ${sub} --no-ext-diff --no-textconv ${flag}`).status, 2);
+      }
+    }
+    assert.equal(run('cd sub && git status').status, 0);
+    assert.equal(run(`cd '${dir}' && git status`).status, 0);
+  });
+}
+test('both guard copies stay byte identical', () => {
+  assert.deepEqual(readFileSync('plugins/sdd-engineering/hooks/agent-guard.mjs'), readFileSync('plugins/research-tools/hooks/agent-guard.mjs'));
+});
+test('writer roles reject protected name mutations and hidden descendants', t => {
+  const dir = box(t);
+  for (const role of ['spec-creator', 'implementation-planner']) {
+    const folder = role === 'spec-creator' ? 'docs/specs' : 'docs/plans';
+    for (const tool_name of ['Write','Edit']) {
+      const run = file_path => call('sdd-engineering', dir, {agent_type:`sdd-engineering:${role}`,tool_name,tool_input:{file_path}});
+      for (const name of ['agents.md','claude.md','insights.md','claude.local.md','skill.md']) {
+        for (let i = 0; i < name.length; i++) {
+          const variant = name.slice(0,i) + name[i].toUpperCase() + name.slice(i+1);
+          assert.equal(run(`${folder}/nested/${variant}`).status, 2, variant);
+        }
+      }
+      for (const path of ['.hidden.md','.config/a.md','nested/.config/a.md','nested/.hidden.md'])
+        assert.equal(run(`${folder}/${path}`).status, 2, path);
+      assert.equal(run(`${folder}/nested/feature.md`).status, 0);
+    }
+  }
 });

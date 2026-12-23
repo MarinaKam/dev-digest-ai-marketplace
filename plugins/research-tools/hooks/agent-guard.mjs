@@ -12,7 +12,7 @@ const FORBIDDEN_CHARS = /[$`<>()\\;\n\r]/;
 // can start another program through an option that the lists below miss (rg
 // has --pre and --hostname-bin, so it is out; use grep).
 const READ_COMMANDS = new Set([
-  'ls', 'cat', 'head', 'tail', 'wc', 'pwd', 'echo', 'printf', 'cut', 'tr',
+  'ls', 'cat', 'head', 'tail', 'wc', 'pwd', 'echo', 'cut', 'tr',
   'diff', 'basename', 'dirname', 'realpath', 'stat', 'du', 'grep',
   'find', 'sort', 'jq', 'cd', 'git', 'true',
 ]);
@@ -30,7 +30,7 @@ const GIT_SUBCOMMANDS = new Set([
  * (`--outp` means `--output`). `words`: exact single-dash words (find).
  */
 const FORBIDDEN_OPTIONS = {
-  git: { short: 'O', long: ['--output', '--open-files-in-pager', '--ext-diff'] },
+  git: { short: 'O', long: ['--output', '--open-files-in-pager', '--ext-diff', '--textconv'] },
   find: { words: ['-exec', '-execdir', '-ok', '-okdir', '-delete', '-fprint', '-fprint0', '-fprintf', '-fls'] },
   sort: { short: 'o', long: ['--output', '--compress-program'] },
 };
@@ -105,7 +105,7 @@ function tokenize(command) {
   return segments;
 }
 
-function checkSegment(words, allowed) {
+function checkSegment(words, allowed, root, cwd) {
   if (words.length === 0) block('empty command segment; command refused.');
   const [cmd, ...args] = words;
   if (!allowed.has(cmd)) block(`\`${cmd}\` is not an allowed command for this agent.`);
@@ -115,25 +115,46 @@ function checkSegment(words, allowed) {
     if (bad) block(`\`${cmd} ${arg}\` (${bad}) can write files or run another program; command refused.`);
   }
 
+  if (cmd === 'cd') {
+    if (args.length !== 1 || args[0].startsWith('-')) block('cd requires one repository-local directory');
+    cwd = realpathSync.native(isAbsolute(args[0]) ? args[0] : cwd + sep + args[0]);
+    if (cwd !== root && !inside(root, cwd)) block('cd target outside repository root');
+  }
   if (cmd === 'git') {
     let i = 0;
     while (i < args.length && args[i].startsWith('-')) {
       if (args[i] !== '-C') block(`git option \`${args[i]}\` before the subcommand is not allowed.`);
+      if (!args[i + 1]) block('git -C requires a repository-local directory');
+      cwd = realpathSync.native(isAbsolute(args[i + 1]) ? args[i + 1] : cwd + sep + args[i + 1]);
+      if (cwd !== root && !inside(root, cwd)) block('git -C target outside repository root');
       i += 2; // -C <dir>
     }
     const sub = args[i];
     if (!GIT_SUBCOMMANDS.has(sub)) block(`\`git ${sub ?? ''}\` is not a read-only git command.`);
+    // Leading flags cannot be swallowed as another option's value or a pathspec.
+    const options = args.slice(i + 1, i + 3);
+    if (['diff', 'log', 'show'].includes(sub) &&
+        !['--no-ext-diff', '--no-textconv'].every(flag => options.includes(flag))) {
+      block('git diff, log and show require --no-ext-diff --no-textconv; put both flags immediately after the subcommand');
+    }
   }
-
-
+  return cmd === 'cd' ? cwd : undefined;
 }
 
-
-function checkBash(command) {
+function checkBash(command, repository) {
   if (typeof command !== 'string' || !command.trim()) block('missing Bash command');
   const stripped = command.split(/[ \t]+/).filter(w => !SAFE_REDIRECTS.has(w)).join(' ');
   if (FORBIDDEN_CHARS.test(stripped)) block('only simple read-only shell commands are allowed');
-  for (const segment of tokenize(stripped)) checkSegment(segment, READ_COMMANDS);
+  if (typeof repository !== 'string' || !isAbsolute(repository)) block('absolute repository cwd required');
+  const root = realpathSync(repository);
+  const directories = new Set([root]);
+  for (const segment of tokenize(stripped)) {
+    // Pipelines and conditional lists may leave cwd unchanged. Check both states.
+    for (const cwd of [...directories]) {
+      const next = checkSegment(segment, READ_COMMANDS, root, cwd);
+      if (next) directories.add(next);
+    }
+  }
 }
 
 function inside(base, path) {
@@ -163,7 +184,7 @@ export function decide(input, plugin) {
   if (typeof input.agent_id !== 'string' || typeof input.tool_name !== 'string') block('malformed agent call');
   const role = input.agent_type;
   const tool = input.tool_name;
-  if (tool === 'Bash') return checkBash(input.tool_input?.command);
+  if (tool === 'Bash') return checkBash(input.tool_input?.command, input.cwd);
   if (['Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch', 'AskUserQuestion'].includes(tool)) return;
   if (tool === 'Agent' && ['sdd-engineering:spec-creator', 'sdd-engineering:implementation-planner'].includes(role)) {
     if (input.tool_input?.subagent_type === 'research-tools:researcher') return;
@@ -197,8 +218,9 @@ export function decide(input, plugin) {
   if (file.split(/[\\/]/).includes('..')) block('file traversal refused');
   const target = resolve(root, file);
   if (!inside(allowed, target)) block('write outside configured output folder');
+  if (relative(allowed, target).split(sep).some(p => p.startsWith('.'))) block('hidden output path refused');
   noSymlinks(root, target);
-  if (['AGENTS.md', 'CLAUDE.md', 'INSIGHTS.md'].includes(basename(target))) block('instruction files are not spec/plan output');
+  if (['agents.md', 'claude.md', 'insights.md', 'claude.local.md', 'skill.md'].includes(basename(target).toLowerCase())) block('instruction files are not spec/plan output');
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

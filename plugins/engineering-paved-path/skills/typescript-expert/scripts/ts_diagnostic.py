@@ -14,16 +14,18 @@ def run_cmd(cmd: str) -> str:
     """Run shell command and return output."""
     try:
         result = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+        if cmd.startswith("npx --no-install tsc --version") and result.returncode != 0:
+            return ""
         return result.stdout + result.stderr
     except Exception as e:
-        return str(e)
+        return "" if cmd.startswith("npx --no-install tsc --version") else str(e)
 
 def check_versions():
     """Check TypeScript and Node versions."""
     print("\n📦 Versions:")
     print("-" * 40)
     
-    ts_version = run_cmd("npx tsc --version 2>/dev/null").strip()
+    ts_version = run_cmd("npx --no-install tsc --version 2>/dev/null").strip()
     node_version = run_cmd("node -v 2>/dev/null").strip()
     
     print(f"  TypeScript: {ts_version or 'Not found'}")
@@ -134,7 +136,10 @@ def check_type_errors():
     print("\n🔍 Type Check:")
     print("-" * 40)
     
-    result = run_cmd("npx tsc --noEmit 2>&1 | head -20")
+    if not run_cmd("npx --no-install tsc --version 2>/dev/null").strip():
+        print("  Not found")
+        return
+    result = run_cmd("npx --no-install tsc --noEmit 2>&1 | head -20")
     if "error TS" in result:
         errors = result.count("error TS")
         print(f"  ❌ {errors}+ type errors found")
@@ -174,7 +179,10 @@ def check_performance():
     print("\n⏱️ Type Check Performance:")
     print("-" * 40)
     
-    result = run_cmd("npx tsc --extendedDiagnostics --noEmit 2>&1 | grep -E 'Check time|Files:|Lines:|Nodes:'")
+    if not run_cmd("npx --no-install tsc --version 2>/dev/null").strip():
+        print("  Not found")
+        return
+    result = run_cmd("npx --no-install tsc --extendedDiagnostics --noEmit 2>&1 | grep -E 'Check time|Files:|Lines:|Nodes:'")
     if result.strip():
         for line in result.strip().split('\n'):
             print(f"  {line}")

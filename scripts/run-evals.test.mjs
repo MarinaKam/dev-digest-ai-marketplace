@@ -194,3 +194,26 @@ test('output symlink collision is rejected before launching a session',t=>{
   assert.throws(()=>main(['--output',link],{spawn:()=>{launched=true;},log:()=>{}}),/symlink/);
   assert.equal(launched,false);assert.equal(readFileSync(target,'utf8'),'unchanged');
 });
+
+test('two result events preserve session wall time and cumulative model totals through comparison', async t => {
+  const { summarize, markdown } = await import('./compare-runs.mjs');
+  let now = 0;
+  t.mock.method(Date, 'now', () => { const value = now; now += 300000; return value; });
+  const session = fakeSession();
+  session.stdout += '\n' + JSON.stringify({type:'result', result:'4', duration_ms:3900, total_cost_usd:.2,
+    usage:{input_tokens:1,output_tokens:1}, modelUsage:{
+      parent:{inputTokens:100,outputTokens:20,cacheCreationInputTokens:30,cacheReadInputTokens:40},
+      child:{inputTokens:200,outputTokens:50,cacheCreationInputTokens:60,cacheReadInputTokens:70},
+    }});
+  // A forwarded child result must not replace the session's final result.
+  session.stdout += '\n' + JSON.stringify({type:'result',parent_tool_use_id:'child',duration_ms:1,modelUsage:{child:{inputTokens:9999}}});
+  const {output} = runFake(t, [session]);
+  const report = JSON.parse(readFileSync(output, 'utf8'));
+  const run = report.runs[0];
+  assert.equal(run.durationMs, 300000);
+  assert.equal(run.lastTurnMs, 3900);
+  assert.deepEqual(run.usage, {input_tokens:300,output_tokens:70,cache_creation_input_tokens:90,cache_read_input_tokens:110});
+  assert.equal(summarize(report).metrics['Latency (ms)'].median, 300000);
+  assert.match(markdown(report, report), /300000 \[300000, 300000\]/);
+  assert.match(markdown(report, report), /300 \[300, 300\]/);
+});

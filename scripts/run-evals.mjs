@@ -107,7 +107,7 @@ export function parseTrace(text) {
   return { events, calls, result, loaded, parseErrors, usage, modelUsage, countsComplete,
     apiCalls: responses.size, apiCallsByModel: Object.fromEntries([...new Set([...responses.values()].map(r => r.model ?? 'unknown'))].map(model => [model, [...responses.values()].filter(r => (r.model ?? 'unknown') === model).length])),
     lastMessage: result?.result ?? '', cost: result?.total_cost_usd ?? modelCost,
-    durationMs: result?.duration_ms ?? null };
+    lastTurnMs: result?.duration_ms ?? null };
 }
 export function pluginError(loaded) {
   if (!loaded || !Array.isArray(loaded.plugins)) return 'missing init plugin inventory';
@@ -237,6 +237,7 @@ export function main(argv = process.argv.slice(2), { spawn = spawnSync, log = co
       const box = prepare(c); const started = Date.now();
       const child = spawn('claude', args, { cwd: box.workspace, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
         timeout: timeoutFor(c), env: { ...process.env } });
+      const durationMs = Date.now() - started;
       let trace, error;
       try { trace = parseTrace(child.stdout ?? ''); error = pluginError(trace.loaded) ?? (trace.parseErrors.join('; ') || undefined); } catch (e) { error = e.message; }
       const graders = trace ? c.graders.map(g => {
@@ -257,7 +258,7 @@ export function main(argv = process.argv.slice(2), { spawn = spawnSync, log = co
         workspace: box.workspace, usage: trace?.usage, modelUsage: trace?.modelUsage, countsComplete: trace?.countsComplete, loaded: trace?.loaded, apiCalls: trace?.apiCalls, apiCallsByModel: trace?.apiCallsByModel,
         pluginVersions: Object.fromEntries(PLUGINS.map(name => [name, Array.isArray(trace?.loaded?.plugins)
           ? trace.loaded.plugins.find(p => p?.name === name && !isBuiltinPlugin(p))?.version ?? null : null])),
-        toolCalls: trace?.calls.map(c => ({ name: c.name, id: c.id })), cost: trace?.cost, durationMs: trace?.durationMs ?? Date.now() - started, graders });
+        toolCalls: trace?.calls.map(c => ({ name: c.name, id: c.id })), cost: trace?.cost, durationMs, lastTurnMs: trace?.lastTurnMs, graders });
       // Retain only this run's private workspace for inspection; no destructive cleanup and no raw prompts in results.
       if (startFailures >= 2) { report.stopped = 'two consecutive sessions failed to start'; break; }
     }

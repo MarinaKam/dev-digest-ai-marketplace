@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const metrics = {
   'Cost (USD)': r => r.cost,
-  'Latency (ms)': r => r.durationMs,
+  'Latency (ms)': r => r.wallClockMs ?? r.durationMs,
   'Input tokens': r => r.usage?.input_tokens,
   'Output tokens': r => r.usage?.output_tokens,
   'Cache write tokens': r => r.usage?.cache_creation_input_tokens,

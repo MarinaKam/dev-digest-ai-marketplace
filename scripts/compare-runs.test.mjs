@@ -44,3 +44,13 @@ test('missing child call accounting cannot establish savings',()=>{
   const b=report([.1,.2,.3]);b.runs[0].countsComplete=false;
   assert.match(compare(report(),b).verdict,/INCONCLUSIVE/);
 });
+
+test('wallClockMs takes precedence including zero; durationMs remains the legacy fallback', () => {
+  const r = report();
+  r.runs[0].wallClockMs = 300000;
+  r.runs[1].wallClockMs = 0;
+  delete r.runs[0].durationMs;
+  assert.deepEqual(summarize(r).metrics['Latency (ms)'], {median:300,min:0,max:300000});
+  r.runs[0].wallClockMs = -1;
+  assert.equal(summarize(r).metrics['Latency (ms)'], null);
+});
