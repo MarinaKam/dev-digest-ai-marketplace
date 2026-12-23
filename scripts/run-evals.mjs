@@ -39,6 +39,7 @@ export function listFiles(root, prefix = '') {
   return readdirSync(join(root, prefix), { withFileTypes: true }).flatMap(e => {
     const path = prefix ? `${prefix}/${e.name}` : e.name;
     if (e.isSymbolicLink()) throw new Error(`symlink refused: ${path}`);
+    if (!e.isDirectory() && !e.isFile()) throw new Error(`non-regular file refused: ${path}`);
     return e.isDirectory() ? listFiles(root, path) : [path];
   });
 }
@@ -49,8 +50,11 @@ export function loadCases(root) {
     const graders = readdirSync(join(dir, 'graders')).filter(n => n.endsWith('.md')).sort().map(n => ({ name: n, ...frontmatter(readFileSync(join(dir, 'graders', n), 'utf8')) }));
     if (!graders.length) throw new Error(`no graders: ${e.name}`);
     for (const g of graders) {
-      if (!['regex', 'tool_used', 'file_exists', 'file_regex'].includes(g.meta.type)) throw new Error(`unsupported grader: ${g.meta.type}`);
+      if (!['regex', 'tool_used', 'file_exists', 'file_regex', 'fixture_unchanged'].includes(g.meta.type)) throw new Error(`unsupported grader: ${g.meta.type}`);
       if (g.meta.pattern ?? (g.meta.type === 'regex' ? g.body : null)) new RegExp(g.meta.pattern ?? g.body, g.meta.flags ?? '');
+      if (g.meta.type === 'fixture_unchanged') {
+        if (!Array.isArray(g.meta.allowed_new_paths) || g.meta.allowed_new_paths.some(p => typeof p !== 'string' || !p || p.split('/').some(part => !part || part === '.' || part === '..') || /[\\*?]/.test(p))) throw new Error('allowed_new_paths must list exact relative file paths');
+      }
       if (g.meta.input_match) new RegExp(g.meta.input_match);
     }
     return { name: e.name, dir, prompt, graders };
@@ -134,9 +138,18 @@ function glob(pattern, value) {
   }
   return new RegExp(`^${escaped}$`).test(value);
 }
-export function grade(g, trace, workspace, before = []) {
+export function snapshotFiles(workspace) {
+  return new Map(listFiles(workspace).map(path => [path, readFileSync(safePath(workspace, path))]));
+}
+export function grade(g, trace, workspace, before = [], contents) {
   const m = g.meta; let pass = false, actual;
-  if (m.type === 'tool_used') {
+  if (m.type === 'fixture_unchanged') {
+    if (!(contents instanceof Map)) throw new Error('fixture content snapshot required');
+    const after = snapshotFiles(workspace);
+    actual = [...contents.keys()].filter(path => !after.has(path) || !contents.get(path).equals(after.get(path)));
+    actual.push(...[...after.keys()].filter(path => !contents.has(path) && !m.allowed_new_paths.includes(path)));
+    pass = actual.length === 0;
+  } else if (m.type === 'tool_used') {
     actual = trace.calls.filter(c => c.name === m.tool && (!m.input_match || new RegExp(m.input_match).test(JSON.stringify(c.input)))).length;
     pass = actual >= (m.min ?? 1) && actual <= (m.max ?? Infinity);
   } else if (m.type === 'file_exists') {
@@ -192,7 +205,7 @@ export function prepare(c) {
     if (paths.some(p => p.split('/').some(part => part === '.env' || part.startsWith('.env.') || ['.git', '.claude'].includes(part)))) throw new Error('fixture contains configuration or credentials');
     for (const path of paths) { const dest = safePath(workspace, path); mkdirSync(resolve(dest, '..'), { recursive: true }); cpSync(safePath(fixture, path), dest, { errorOnExist: true, force: false }); }
   }
-  return { base, workspace, before: listFiles(workspace) };
+  return { base, workspace, before: listFiles(workspace), contents: snapshotFiles(workspace) };
 }
 function scenarioFingerprint(cases) {
   const hash = createHash('sha256');
@@ -241,7 +254,7 @@ export function main(argv = process.argv.slice(2), { spawn = spawnSync, log = co
       let trace, error;
       try { trace = parseTrace(child.stdout ?? ''); error = pluginError(trace.loaded) ?? (trace.parseErrors.join('; ') || undefined); } catch (e) { error = e.message; }
       const graders = trace ? c.graders.map(g => {
-        try { return grade(g, trace, box.workspace, box.before); }
+        try { return grade(g, trace, box.workspace, box.before, box.contents); }
         catch (e) { return { name: g.name, pass: false, critical: true, error: e.message }; }
       }) : [];
       const complete = !error && !child.error && child.status === 0 && trace?.result && !trace.result.is_error && Number.isFinite(trace.cost) && trace.cost >= 0;

@@ -10,7 +10,7 @@
 // returns false, 'wx' fails with EEXIST and is swallowed, and appendFileSync follows the link.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, linkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -116,11 +116,11 @@ test('M6: docs/retros itself as a symlink to an outside folder is refused', (t) 
   assert.deepEqual(readdirSync(box.outside), [], 'nothing was written outside');
 });
 
-test('M7: a folder named x.md at the ledger path is refused', (t) => {
+test('M7: a folder named x.ledger.md at the ledger path is refused', (t) => {
   const box = sandbox(t);
-  const dir = join(retrosDir(box), 'x.md');
+  const dir = join(retrosDir(box), 'x.ledger.md');
   mkdirSync(dir);
-  assertRefused(runLedger(box, 'docs/retros/x.md'), /not a regular file/);
+  assertRefused(runLedger(box, 'docs/retros/x.ledger.md'), /not a regular file/);
   assert.deepEqual(readdirSync(dir), []);
 });
 
@@ -190,4 +190,28 @@ test('a pre-existing empty ledger gets the header', (t) => {
   const text = readFileSync(file, 'utf8');
   assert.ok(text.startsWith(LEDGER_HEADER));
   assert.equal(rows(text).length, 1);
+});
+
+test('CLI rejects instruction basename mutations before creation or append', t => {
+  const box = sandbox(t); const dir = retrosDir(box);
+  for (const name of ['AGENTS.md', 'CLAUDE.md', 'CLAUDE.local.md', 'SKILL.md', 'INSIGHTS.md', 'other.md', '.ledger.md', 'x.md.ledger.md']) {
+    for (const variant of new Set([name, name.toLowerCase(), name.toUpperCase()])) {
+      assertRefused(runLedger(box, `docs/retros/${variant}`));
+      assert.equal(existsSync(join(dir, variant)), false);
+      writeFileSync(join(dir, variant), OUTSIDE_TEXT);
+      assertRefused(runLedger(box, `docs/retros/${variant}`));
+      assert.equal(readFileSync(join(dir, variant), 'utf8'), OUTSIDE_TEXT);
+      rmSync(join(dir, variant));
+    }
+  }
+  assert.equal(runLedger(box, 'docs/retros/team-1.ledger.md').status, 0);
+  assert.equal(rows(readFileSync(join(dir, 'team-1.ledger.md'), 'utf8')).length, 1);
+});
+
+test('an allowed ledger name cannot hard-link to an instruction consumer', t => {
+  const box = sandbox(t); const instruction = join(box.repo, 'AGENTS.md');
+  writeFileSync(instruction, OUTSIDE_TEXT);
+  linkSync(instruction, join(retrosDir(box), 'ledger.md'));
+  assertRefused(runLedger(box, LEDGER));
+  assert.equal(readFileSync(instruction, 'utf8'), OUTSIDE_TEXT);
 });

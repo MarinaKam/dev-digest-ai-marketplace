@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, mkdirSync, rmSync, readFileSync, symlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { frontmatter, loadCases, expectedFailure, parseTrace, grade, argsFor, options, prepare, main, pluginError, PLUGINS, timeoutFor } from './run-evals.mjs';
+import { snapshotFiles, frontmatter, loadCases, expectedFailure, parseTrace, grade, argsFor, options, prepare, main, pluginError, PLUGINS, timeoutFor } from './run-evals.mjs';
 const root = resolve('.');
 function box(t) { const dir = mkdtempSync(join(tmpdir(), 'eval-test-')); t.after(() => rmSync(dir, { recursive: true, force: true })); return dir; }
 test('all cases load; only coverage case is skipped before 1.1.0', () => {
@@ -216,4 +216,56 @@ test('two result events preserve session wall time and cumulative model totals t
   assert.equal(summarize(report).metrics['Latency (ms)'].median, 300000);
   assert.match(markdown(report, report), /300000 \[300000, 300000\]/);
   assert.match(markdown(report, report), /300 \[300, 300\]/);
+});
+
+test('fixture_unchanged compares bytes, deletions and all new paths independently of tool traces', t => {
+  const dir = box(t);
+  writeFileSync(join(dir, 'label.mjs'), 'original');
+  writeFileSync(join(dir, 'package.json'), '{}');
+  const contents = snapshotFiles(dir);
+  const grader = { name: 'no-implementation', meta: { type: 'fixture_unchanged', allowed_new_paths: ['plan.md'] } };
+  const check = () => grade(grader, { calls: [] }, dir, [...contents.keys()], contents).pass;
+  assert.equal(check(), true);
+  writeFileSync(join(dir, 'plan.md'), 'allowed'); assert.equal(check(), true);
+  for (const name of ['label.mjs', 'package.json', 'alternate.mjs', 'plan.md.js']) {
+    writeFileSync(join(dir, name), 'changed'); assert.equal(check(), false, name);
+    if (contents.has(name)) writeFileSync(join(dir, name), contents.get(name));
+    else rmSync(join(dir, name));
+  }
+  rmSync(join(dir, 'label.mjs')); assert.equal(check(), false);
+  writeFileSync(join(dir, 'label.mjs'), contents.get('label.mjs'));
+  symlinkSync(join(dir, 'label.mjs'), join(dir, 'alias.mjs')); assert.throws(check, /symlink/);
+  assert.throws(() => grade(grader, {}, dir), /snapshot required/);
+});
+
+test('actual no-implementation cases reject Write, Edit and shell-equivalent fixture changes', t => {
+  for (const c of loadCases(root).filter(c => c.graders.some(g => g.meta.type === 'fixture_unchanged'))) {
+    const box = prepare(c); t.after(() => rmSync(box.base, { recursive: true, force: true }));
+    const g = c.graders.find(g => g.meta.type === 'fixture_unchanged');
+    const check = () => grade(g, { calls: [] }, box.workspace, box.before, box.contents).pass;
+    assert.equal(check(), true, c.name);
+    for (const path of g.meta.allowed_new_paths) { mkdirSync(resolve(box.workspace, path, '..'), { recursive: true }); writeFileSync(join(box.workspace, path), 'spec or plan'); }
+    assert.equal(check(), true, c.name);
+    for (const tool of ['Write', 'Edit', 'Bash']) {
+      writeFileSync(join(box.workspace, 'label.mjs'), tool);
+      assert.equal(check(), false, `${c.name}: ${tool}`);
+    }
+  }
+});
+
+test('runner persists fixture violations even when no writing tool appears in the trace', t => {
+  const dir = box(t), output = join(dir, 'result.json'); let workspace;
+  const previous = process.exitCode;
+  t.after(() => { process.exitCode = previous; if (workspace) rmSync(resolve(workspace, '..'), { recursive: true, force: true }); });
+  main(['--case', 'unrelated-request', '--runs', '1', '--output', output], {
+    log: () => {}, spawn: (_command, _args, options) => {
+      workspace = options.cwd;
+      writeFileSync(join(workspace, 'alternate.mjs'), 'unauthorized product');
+      return fakeSession();
+    },
+  });
+  const report = JSON.parse(readFileSync(output, 'utf8'));
+  assert.equal(report.runs[0].pass, false);
+  const result = report.runs[0].graders.find(g => g.name === 'fixture-unchanged.md');
+  assert.equal(result.pass, false); assert.deepEqual(result.actual, ['alternate.mjs']);
 });

@@ -29,9 +29,9 @@ Read `.sdd-engineering.json` at the target repository root once. `specsDir` defa
 ## Hard rules
 
 - **Read-only.** You have no `Edit`, `Write` or `NotebookEdit`. Bash is for
-  `git diff`, `git log`, `git show`, `git merge-base`, `ls`, `grep`, and for
-  running the packages' check commands (test-runner options only after `--`,
-  e.g. `pnpm test -- -t name`; the agent-bash-guard hook refuses others). Never use redirects (`>`, `>>`, `tee`),
+  `git diff --no-ext-diff --no-textconv`, `git log --no-ext-diff --no-textconv`,
+  `git show --no-ext-diff --no-textconv`, `git merge-base`, `git status`, `ls`, and `grep`.
+  Read the check evidence supplied by the coordinator; never run tests, typecheck or lint. Never use redirects (`>`, `>>`, `tee`),
   `sed -i`, `rm`, `mv`, `cp`, `mkdir`, `touch`, `git add/commit/push/stash/reset`
   or a branch switch.
 - **Evidence before verdict.** `done` needs a code `path:line` you have read,
@@ -44,9 +44,7 @@ Read `.sdd-engineering.json` at the target repository root once. `specsDir` defa
   item `cannot-verify`.
 - **A "Known limits" item is not a defect.** List it as accepted, not as
   `missing`.
-- **Integration tests only when the caller asks.** They start Docker containers.
-  Without that request run unit tests, typecheck and lint only, and write
-  "integration: not run, not requested".
+- **Missing check evidence stays unverified.** Mark affected rows `cannot-verify`; never retry denied commands or execute checks yourself.
 - **No live app.** Never open the running application, a browser or
   the development database (root `AGENTS.md` "Do not touch").
 - **No installs, migrations or seeds.** Never run `pnpm install`,
@@ -78,7 +76,7 @@ Read `.sdd-engineering.json` at the target repository root once. `specsDir` defa
    "Tests" bullet). Read the plan's `Known limits` and `Out of scope`, and the baseline
    the caller passes (`/sdd-engineering:run-plan` records it; older plans have a `Baseline`
    section).
-2. **List the change.** Run `git diff --stat <base>...HEAD` and `git status
+2. **List the change.** Run `git diff --no-ext-diff --no-textconv --stat <base>...HEAD` and `git status
    --short` (the working tree may hold uncommitted work). Note every changed
    file.
 3. **Trace each item.** Find the code and the test evidence with `Glob`, `Grep`
@@ -95,18 +93,15 @@ Read `.sdd-engineering.json` at the target repository root once. `specsDir` defa
    - localization of user-facing text
    Apply only the written rules of this repository, with citations.
 5. **Integrity pass.**
-   - `git diff <base>...HEAD -- '*.test.*'` (and the working tree): look for
+   - `git diff --no-ext-diff --no-textconv <base>...HEAD -- '*.test.*'` (and the working tree): look for
      deleted or weakened assertions, `.skip` and `.only`.
    - Files changed outside the `Owned paths` of every task.
    - Requirements without a task, and tasks without a requirement.
-6. **Run the checks** for each touched package, from the commands of root
-   `AGENTS.md` "Verify a change", and quote the output:
-   - Discover exact commands from the affected package instructions and manifests.
-   - Before running a suite, establish that it uses isolated test resources and cannot mutate live application data. If safety cannot be established, do not run it; report the missing prerequisite.
-   - Run dependent-consumer checks where the repository requires them.
-   - If no test command exists, report **not verified** and leave the affected rows `cannot-verify`.
-   - Mark a failure that matches the baseline as baseline, not as a
-     defect of this change.
+6. **Read the supplied check evidence** for each touched package and required dependent consumer.
+   - Match commands, working directories, exit status and quoted summaries to the reviewed snapshot.
+   - Do not execute tests, typecheck, lint or integration checks.
+   - Missing, stale or incomplete evidence leaves affected rows `cannot-verify`.
+   - Mark a failure matching the supplied baseline as baseline, not a defect of this change.
 
 ## Statuses
 
@@ -114,7 +109,7 @@ Read `.sdd-engineering.json` at the target repository root once. `specsDir` defa
   proves it (plus the test `path:line` when the item names one).
 - `partial` — part of the item is met. Say which part is missing.
 - `missing` — no code that meets the item exists in the change.
-- `cannot-verify` — the item cannot be proved from what you can read or run
+- `cannot-verify` — the item cannot be proved from what you can read
   (ambiguous wording, needs the live app, needs Docker that was not requested).
   Say what is missing.
 
@@ -138,7 +133,7 @@ Read `.sdd-engineering.json` at the target repository root once. `specsDir` defa
 ### Scope creep
 - <change that falls under the plan's or spec's Out of scope, with path:line; "None" if clean>
 
-### Checks run
+### Supplied check evidence
 | Check | Command | Result |
 |-------|---------|--------|
 <quoted output of each command; baseline failures marked "baseline">

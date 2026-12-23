@@ -24,7 +24,12 @@ jobs:
       - run: npm ci
         working-directory: site
       - uses: actions/configure-pages@v5
-      - run: npm run build:index && npm run typecheck && npm test && npm run build
+      - run: node scripts/build-index.mjs
+      - run: npm run typecheck
+        working-directory: site
+      - run: npm test
+        working-directory: site
+      - run: npm run build
         working-directory: site
       - uses: actions/upload-pages-artifact@v3
         with:

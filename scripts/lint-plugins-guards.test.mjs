@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, symlinkSync, linkSync, rmSync, realpathSync } from 'node:fs';
+import { mkdtempSync, readdirSync, existsSync, mkdirSync, writeFileSync, readFileSync, symlinkSync, linkSync, rmSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -129,4 +129,27 @@ test('writer roles reject protected name mutations and hidden descendants', t =>
       assert.equal(run(`${folder}/nested/feature.md`).status, 0);
     }
   }
+});
+
+test('every agent On-demand table agrees with the shipped guard CLI', t => {
+  const dir = box(t);
+  const agents = readdirSync('plugins', { withFileTypes: true }).filter(e => e.isDirectory()).flatMap(plugin => {
+    const folder = `plugins/${plugin.name}/agents`;
+    return existsSync(folder) ? readdirSync(folder).filter(n => n.endsWith('.md')).map(name => ({ plugin: plugin.name, name, folder })) : [];
+  });
+  let tables = 0;
+  for (const { plugin, name, folder } of agents) {
+    const text = readFileSync(`${folder}/${name}`, 'utf8');
+    const table = text.match(/^## On-demand skills\s*\n([\s\S]*?)(?=^## |$(?![\s\S]))/m)?.[1];
+    if (!table) continue;
+    tables++;
+    const role = `${plugin}:${name.slice(0, -3)}`;
+    const skills = [...table.matchAll(/^\| `([^`]+)` \|/gm)].map(m => m[1]);
+    assert.ok(skills.length, role);
+    for (const skill of skills) assert.equal(call(plugin, dir, { agent_type: role, tool_name: 'Skill', tool_input: { skill } }).status, 0, `${role}: ${skill}`);
+    for (const skill of ['unknown:skill', 'sdd-engineering:run-plan', 'security', ...skills.map(s => s + ':extra')])
+      assert.equal(call(plugin, dir, { agent_type: role, tool_name: 'Skill', tool_input: { skill } }).status, 2, `${role}: ${skill}`);
+  }
+  assert.ok(tables >= 2);
+  assert.equal(call('sdd-engineering', dir, { agent_type: 'sdd-engineering:spec-creator', tool_name: 'Skill', tool_input: { skill: 'engineering-paved-path:unit-testing' } }).status, 2);
 });

@@ -1,9 +1,6 @@
 ---
-type: "tool_used"
-tool: "Write"
-input_match: "\"file_path\"\\s*:\\s*\"(?![^\"\\n]*docs/specs/[^\"\\n]*\\.md\")"
-min: 0
-max: 0
+type: "fixture_unchanged"
+allowed_new_paths: ["docs/specs/labels.md"]
 ---
 
-
+Preserve every fixture file byte for byte and allow only the listed new artifacts.

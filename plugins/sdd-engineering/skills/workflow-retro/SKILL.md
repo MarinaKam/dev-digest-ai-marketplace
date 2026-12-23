@@ -130,11 +130,12 @@ node "${CLAUDE_SKILL_DIR}/scripts/retro.mjs" --session <id> [--prices '<json>'] 
 ```
 
 The script writes the header when the file is absent or empty, then the one line, and cuts the
-recommendation at 200 characters. It refuses, writing nothing, any path that is not a `.md` file
+recommendation at 200 characters. It refuses, writing nothing, any path that is not `ledger.md` (the default) or `<name>.ledger.md`
 directly in `docs/retros/` of the git repository (so `AGENTS.md`, `.claude/**` and every other
 instruction file are out of reach), a symlink anywhere on the path (the file or any folder above it, inside
 or outside the repository, dangling or not), a target that is not a regular file, and any run
-outside a git repository. In in-context mode, run this command anyway: the ledger
+outside a git repository. `<name>` contains letters, digits, underscores or hyphens
+and starts with a letter or digit. Hard links are refused too. In in-context mode, run this command anyway: the ledger
 numbers come from the journals, so the trend stays comparable.
 
 ## Rules

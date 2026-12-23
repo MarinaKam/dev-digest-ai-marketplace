@@ -28,10 +28,10 @@ claude plugin validate --strict plugins/research-tools
 claude plugin validate --strict plugins/architecture-review
 claude plugin validate --strict plugins/sdd-engineering
 node scripts/lint-plugins.mjs --base origin/main
+npm --prefix site ci
 npm test
 npm run evals:dry-run
 node scripts/build-index.mjs
-npm --prefix site ci
 npm --prefix site run typecheck
 npm --prefix site test
 npm --prefix site run build

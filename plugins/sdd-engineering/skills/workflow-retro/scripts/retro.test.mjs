@@ -3,7 +3,7 @@
 // session that launches implementer a1 and sdd-engineering:plan-verifier a2), plus CLI runs against that folder.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -240,7 +240,7 @@ test('the ledger path must be a .md file inside the repository', () => {
   assert.equal(ledgerPathInside('/repo', '/tmp/ledger.md', p), null);
   assert.equal(ledgerPathInside('/repo', 'docs/retros/ledger.sh', p), null);
   assert.equal(ledgerPathInside('/repo', '.', p), null);
-  assert.equal(ledgerPathInside('/repo', 'docs/retros/other.md', p), '/repo/docs/retros/other.md');
+  assert.equal(ledgerPathInside('/repo', 'docs/retros/other.ledger.md', p), '/repo/docs/retros/other.ledger.md');
   for (const outsideRetros of ['AGENTS.md', 'CLAUDE.md', '.claude/agents/x.md', '.claude/skills/a/SKILL.md', 'server/AGENTS.md', 'docs/x.md', 'docs/retros/sub/x.md', 'retros/x.md', 'docs\\retros\\x.md', 'Docs/Retros/x.md']) {
     assert.equal(ledgerPathInside('/repo', outsideRetros, p), null, outsideRetros);
   }
@@ -267,9 +267,19 @@ test('CLI picks the newest session when --session is absent, and emits JSON', ()
   assert.equal(JSON.parse(r.stdout).session_id, 'sess-1');
 });
 
-test('CLI refuses a ledger outside the repository and writes nothing', () => {
-  const outside = join(tmpdir(), `retro-ledger-${process.pid}.md`);
-  const r = cli(['--session', 'sess-1', '--ledger', outside, '--label', 'x']);
+test('CLI refuses a ledger outside the repository and writes nothing', t => {
+  const base = mkdtempSync(join(tmpdir(), 'retro-outside-'));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+  const repo = join(base, 'repo');
+  // Synthetic repository fixture, independent of the checkout's git metadata.
+  mkdirSync(join(repo, '.git', 'objects'), { recursive: true });
+  mkdirSync(join(repo, '.git', 'refs'), { recursive: true });
+  writeFileSync(join(repo, '.git', 'HEAD'), 'ref: refs/heads/main\n');
+  writeFileSync(join(repo, '.git', 'config'), '[core]\nrepositoryformatversion = 0\nbare = false\n');
+  const outside = join(base, 'outside.md');
+  const env = { ...process.env, GIT_CEILING_DIRECTORIES: base };
+  delete env.GIT_DIR; delete env.GIT_WORK_TREE;
+  const r = spawnSync(process.execPath, [CLI, '--project-dir', PROJECT, '--session', 'sess-1', '--ledger', outside, '--label', 'x'], { cwd: repo, env, encoding: 'utf8' });
   assert.equal(r.status, 2);
   assert.match(r.stderr, /must be a \.md file directly in docs\/retros\/ inside the repository/);
   assert.throws(() => readFileSync(outside));

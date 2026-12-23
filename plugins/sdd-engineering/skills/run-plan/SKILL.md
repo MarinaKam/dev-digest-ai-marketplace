@@ -89,7 +89,7 @@ Stop with a list of problems, and start nothing, when:
 - `Depends-on` points to a later or unknown task, or forms a cycle;
 - two tasks that can run at once list the same path, or one hotspot file
   (`<composition-root>`, `<module-registry>`,
-  `<test-doubles>`, `vendor/shared` and its mirror, the i18n
+  `<test-doubles>`, discovered shared-contract paths and required mirrors, the i18n
   message files) is owned by two such tasks.
 
 ## Step 2 — install
@@ -150,8 +150,9 @@ the files changed before the run. In one message:
 - `architecture-review:architecture-reviewer` with the review set and one line of intent from the
   plan's `Overview`;
 - `sdd-engineering:plan-verifier` with the plan path, the spec path, the base ref, the
-  baseline, and "run the integration tests" when a task changed a route or a
-  query.
+  baseline and post-implementation check evidence (commands, working directories,
+  exit status, quoted summaries and the reviewed commit/uncommitted snapshot),
+  including integration results when required. The verifier reads this evidence and runs no checks.
 
 ## Step 6 — fix loop (at most `max-fix` rounds)
 
@@ -172,10 +173,10 @@ they go to the user in the report.
 2. One `sdd-engineering:implementer` per group, in parallel (groups never share a file). The
    brief: the findings verbatim (rule, `file:line`, evidence), the task's
    Owned paths, "fix only these findings".
-3. Run the baseline checks.
+3. Run the baseline checks and retain updated evidence for the changed snapshot.
 4. Re-run only the reviewers that reported findings, on the files this round
    changed, with the previous findings as "check these are fixed and nothing
-   new broke".
+   new broke", passing the updated check evidence to the verifier.
 
 **End the loop** when no finding is left, when a round did not lower the
 number of open findings (no progress), or after `max-fix` rounds. When findings

@@ -4,8 +4,8 @@ Use only on an explicit request to execute an existing plan. See [SKILL.md](SKIL
 for the workflow and the plugin README for the complete spec-to-verification flow.
 
 ```text
-/sdd-engineering:run-plan docs/plans/feature.md mode:single max-fix:2
-/sdd-engineering:run-plan docs/plans/feature.md pr:yes
+/sdd-engineering:run-plan plan:docs/plans/feature.md mode:single max-fix:2
+/sdd-engineering:run-plan plan:docs/plans/feature.md pr:yes
 ```
 
 The plan supplies the dependency graph and Owned paths. The coordinator works on a feature

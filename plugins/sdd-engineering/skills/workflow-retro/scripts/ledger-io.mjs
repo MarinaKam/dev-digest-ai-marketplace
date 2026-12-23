@@ -19,7 +19,7 @@ export function openLedgerFd(root, relPath) {
   if (!root) refuse('no git repository (run it inside the repository)');
   const realRoot = realpathSync(root);
   const target = ledgerPathInside(realRoot, relPath, { resolve, relative, isAbsolute });
-  if (!target) refuse(`it must be a .md file directly in docs/retros/ inside the repository (${realRoot})`);
+  if (!target) refuse(`it must be a .md file directly in docs/retros/ inside the repository (${realRoot}); use ledger.md or <name>.ledger.md`);
 
   const parts = relative(realRoot, target).split(sep);
   let dir = realRoot;
@@ -36,7 +36,7 @@ export function openLedgerFd(root, relPath) {
 
   const st = lstatSync(target, { throwIfNoEntry: false });
   if (st?.isSymbolicLink()) refuse(`${relative(realRoot, target)} is a symlink`);
-  if (st && !st.isFile()) refuse(`${relative(realRoot, target)} is not a regular file`);
+  if (st && (!st.isFile() || st.nlink !== 1)) refuse(`${relative(realRoot, target)} is not a regular file`);
 
   let fd;
   try {
@@ -44,7 +44,8 @@ export function openLedgerFd(root, relPath) {
   } catch (err) {
     refuse(`cannot open ${relative(realRoot, target)}: ${err.code}`);
   }
-  if (!fstatSync(fd).isFile()) {
+  const opened = fstatSync(fd);
+  if (!opened.isFile() || opened.nlink !== 1) {
     closeSync(fd);
     refuse(`${relative(realRoot, target)} is not a regular file`);
   }

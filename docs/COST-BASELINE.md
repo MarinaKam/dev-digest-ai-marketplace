@@ -16,6 +16,7 @@ tests, the user asks for a spec and then a plan of one small feature. Two agents
 
 Quality gate, all deterministic: both agents were called, both files exist at the documented paths, the
 spec has numbered acceptance criteria, the plan cites the spec and its criteria, no product file was edited.
+A later comparison of the six workspaces with the fixture confirmed that only `docs/` was added.
 
 | Condition | Value |
 |---|---|

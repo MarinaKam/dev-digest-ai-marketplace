@@ -11,7 +11,7 @@ Run `/plugin install sdd-engineering@dev-digest-ai-marketplace`, then `/reload-p
    questions, grounds claims in sources and writes EARS acceptance criteria.
 2. Give the approved spec to `sdd-engineering:implementation-planner`. It reads the spec, rejects
    unresolved requirements and writes a plan with AC coverage, owned paths and a dependency DAG.
-3. Explicitly invoke `/sdd-engineering:run-plan <plan-path>`. It runs
+3. Explicitly invoke `/sdd-engineering:run-plan plan:<plan-path>`. It runs
    `sdd-engineering:implementer` tasks, checks, `architecture-review:architecture-reviewer` and
    `sdd-engineering:plan-verifier`, with at most three corrective rounds.
 4. Review the report and feature-branch commits. Push and PR creation require `pr:yes`.
@@ -20,7 +20,7 @@ Run `/plugin install sdd-engineering@dev-digest-ai-marketplace`, then `/reload-p
 Example: "Use sdd-engineering:spec-creator to specify trimming label whitespace. Blank input
 returns an empty string; ordinary labels stay unchanged." After approval: "Use
 sdd-engineering:implementation-planner on docs/specs/labels.md." Then:
-`/sdd-engineering:run-plan docs/plans/labels.md mode:single`.
+`/sdd-engineering:run-plan plan:docs/plans/labels.md mode:single`.
 
 ## Permissions and files
 

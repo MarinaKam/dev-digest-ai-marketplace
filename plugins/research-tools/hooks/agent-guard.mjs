@@ -190,6 +190,12 @@ export function decide(input, plugin) {
     if (input.tool_input?.subagent_type === 'research-tools:researcher') return;
     block('only the read-only researcher may be delegated to');
   }
+  if (tool === 'Skill' && role === 'sdd-engineering:spec-creator') {
+    if (['engineering-paved-path:onion-architecture', 'engineering-paved-path:frontend-architecture',
+      'engineering-paved-path:security', 'engineering-paved-path:mermaid-diagram',
+      'engineering-paved-path:zod', 'sdd-engineering:engineering-insights'].includes(input.tool_input?.skill)) return;
+    block('only documented on-demand skills may be loaded by the spec creator');
+  }
   if (tool === 'Skill' && role === 'sdd-engineering:implementation-planner') {
     if (/^engineering-paved-path:[a-z0-9-]+$/.test(input.tool_input?.skill ?? '')) return;
     block('only engineering practice skills may be loaded by the planner');

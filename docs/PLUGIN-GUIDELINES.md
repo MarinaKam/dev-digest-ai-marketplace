@@ -33,7 +33,8 @@ custom dependency-free parser small. The custom runner copies fixture/ before ea
 native single-plugin evals cannot load this dependency graph as a whole.
 
 The runner supports native regex (including file targets), tool_used (including subagents),
-file_exists (new files only), and a file_regex alias. No judge is needed. All graders are mandatory;
+file_exists (new files only), a file_regex alias, and fixture_unchanged (byte-for-byte
+fixture preservation with an exact allowed_new_paths list for new artifacts). No judge is needed. All graders are mandatory;
 a failed grader is a critical miss. The tests exercise both passing and failing grader outcomes.
 The native cases use regex with a file target rather than the custom file_regex alias.
 
@@ -46,7 +47,8 @@ total suite budget; the remaining budget caps each successive call. --case selec
 --include-expected-failures includes cases tagged since-1.1.0 on older versions, recording that
 status separately. Such cases are skipped by default on 1.0.0.
 
-Each real run gets a fresh private temporary workspace and CLAUDE_CONFIG_DIR; user/project/local
+Each real run gets a fresh private temporary workspace; the process environment (including any
+CLAUDE_CONFIG_DIR) is inherited, not isolated. User/project/local
 settings are excluded, MCP configuration is empty, all four plugin directories are explicit,
 permission mode is dontAsk and only listed tools are allowed. Supply provider authentication through
 the environment; no credential files are copied. These are permission controls, not an OS sandbox.
@@ -55,5 +57,7 @@ Use a disposable OS sandbox for untrusted fixtures. Managed policy may still app
 Results are private JSON files under git-ignored evals-results/. They contain version, commit,
 model, tokens, cost, duration, API/tool counts and grader results. Raw transcript contents are not
 published. Workspaces are retained for inspection; remove only the exact directories the report
-identifies after verifying ownership. A timeout or missing cost stops further paid runs.
+identifies after verifying ownership. A known-cost timeout may continue within the remaining
+budget. Missing cost after initialization reserves the remaining budget and prevents further calls;
+an early startup failure may retry, stopping after two consecutive startup failures.
 Behavior results cannot be inferred from --dry-run.
