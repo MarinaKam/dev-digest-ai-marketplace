@@ -1,0 +1,60 @@
+name: Clean pull request text
+# Takes generated credit lines out of the description of a pull request. They are added after the text was sent,
+# so only a job on GitHub can remove them. Everything else in the text stays as it was.
+# It reads the text through the API and never checks out or runs the code of the pull request.
+on:
+  pull_request:
+    types: [opened, edited, reopened]
+permissions:
+  pull-requests: write
+concurrency:
+  group: clean-text-${{ github.event.pull_request.number }}
+jobs:
+  clean:
+    # A pull request from a fork gets a read-only token, so there is nothing this job could do there.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Take the credit lines out
+        run: |
+          cat > "$RUNNER_TEMP/clean.mjs" <<'JS'
+          const TOOL = '(?:claude|chatgpt|openai|codex|copilot|gemini|cursor)';
+          const LINE = new RegExp(
+            '^[\\s_*>]*(?:🤖\\s*)?(?:' + [
+              'generated (?:with|by)\\s+\\[?\\s*' + TOOL + '\\b.*',
+              'requested by\\b.*https://claude\\.ai/code/.*',
+              'co-authored-by:\\s*' + TOOL + '\\b.*<[^>]*@(?:anthropic|openai|cursor)\\.com>.*',
+              'claude-session:.*',
+              'https://claude\\.ai/code/\\S+',
+            ].join('|') + ')\\s*$', 'iu');
+
+          function clean(text) {
+            const lines = text.split(/\r?\n/);
+            let fenced = false;
+            const kept = lines.filter((line) => {
+              if (/^\s*(?:```|~~~)/.test(line)) fenced = !fenced;
+              return fenced || !LINE.test(line);
+            });
+            if (kept.length === lines.length) return text;
+            while (kept.length && /^\s*-*\s*$/.test(kept.at(-1))) kept.pop();
+            return `${kept.join('\n')}\n`;
+          }
+
+          const url = `${process.env.GITHUB_API_URL}/repos/${process.env.GITHUB_REPOSITORY}/pulls/${process.env.PR}`;
+          async function call(options) {
+            const headers = { authorization: `Bearer ${process.env.GH_TOKEN}`, accept: 'application/vnd.github+json' };
+            const answer = await fetch(url, { headers, ...options });
+            if (!answer.ok) throw new Error(`GitHub answered ${answer.status}: ${await answer.text()}`);
+            return answer.json();
+          }
+          // Read right before the write, so an edit made meanwhile is not lost.
+          const body = (await call()).body ?? '';
+          const next = clean(body);
+          if (next !== body) await call({ method: 'PATCH', body: JSON.stringify({ body: next }) });
+          console.log(next === body ? 'Nothing to take out.' : 'Credit lines taken out.');
+          JS
+          node "$RUNNER_TEMP/clean.mjs"
