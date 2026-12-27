@@ -1,8 +1,9 @@
 import { config } from './config.mjs';
 
 export class Refused extends Error {}
-// GitHub knows the app but not the secret that came with it.
-export class WrongSecret extends Error {}
+// GitHub refused to exchange the code. Only known reasons are kept, so nothing from an answer can reach the log.
+export class NotExchanged extends Error {}
+const reasons = ['incorrect_client_credentials', 'redirect_uri_mismatch', 'bad_verification_code', 'unverified_user_email'];
 async function json(url, options = {}) {
   const answer = await fetch(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(8000) });
   if (answer.status === 401) throw new Refused('refused');
@@ -17,8 +18,7 @@ export async function exchangeCode({ code, verifier, secret }) {
     body: new URLSearchParams({ client_id: config.clientId, client_secret: secret, code, redirect_uri: `${config.origin}/api/stats/callback`, code_verifier: verifier }),
   });
   // GitHub reports a refused code with status 200 and an error field.
-  if (answer.error === 'incorrect_client_credentials') throw new WrongSecret(answer.error);
-  if (typeof answer.access_token !== 'string') throw new Error(/^[a-z_]{1,60}$/.test(answer.error) ? answer.error : 'no token');
+  if (typeof answer.access_token !== 'string') throw new NotExchanged(reasons.includes(answer.error) ? answer.error : 'unknown reason');
   return { token: answer.access_token, seconds: Number(answer.expires_in) || Infinity };
 }
 export const isOwner = async token => (await github('/user', token)).id === config.ownerId;

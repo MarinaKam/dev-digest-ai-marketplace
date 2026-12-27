@@ -60,13 +60,16 @@ test('S26 a wrong secret has its own message, and the log holds only the reason'
   const log = t.mock.method(console, 'error', () => {}); const { to, flow } = begin(), state = to.searchParams.get('state');
   const back = () => callback(ask(`/api/stats/callback?code=private-code&state=${state}`, `${flowCookie}=${flow}`));
   github.exchange = () => reply({ error: 'incorrect_client_credentials' }); assert.match((await back()).headers.get('location'), /error=secret$/);
-  github.exchange = () => reply({ error: `odd ${secret}` }); assert.match((await back()).headers.get('location'), /error=failed$/);
-  assert.deepEqual(log.mock.calls.map(call => call.arguments), [['stats sign-in failed: incorrect_client_credentials'], ['stats sign-in failed: no token']]);
+  for (const exchange of [() => reply({ error: 'private_code' }), () => new Response(`access_token=${token}`), () => { throw new Error(token); }, () => reply({ error: 'bad_verification_code' })]) { github.exchange = exchange; assert.match((await back()).headers.get('location'), /error=failed$/); }
+  const odd = 'stats sign-in failed: GitHub did not answer as expected';
+  assert.deepEqual(log.mock.calls.map(call => call.arguments), [['stats sign-in failed: incorrect_client_credentials'], ['stats sign-in failed: unknown reason'], [odd], [odd], ['stats sign-in failed: bad_verification_code']]);
 });
-test('S26 a pasted space or line break around a secret does no harm', async () => {
+test('S26 a pasted space or line break around a secret does no harm', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-01-02T00:00:00Z') });
   process.env.STATS_GITHUB_SECRET = ` ${secret}\n`; process.env.STATS_COUNTER_KEY = `${key}\n`; const { to, flow } = begin();
   const back = await callback(ask(`/api/stats/callback?code=c&state=${to.searchParams.get('state')}`, `${flowCookie}=${flow}`));
-  assert.equal(calls[0].options.body.get('client_secret'), secret); assert.equal((await stats(ask('/api/stats', `${sessionCookie}=${cookies(back)[sessionCookie]}`))).status, 200);
+  assert.equal(calls[0].options.body.get('client_secret'), secret); const answer = await (await stats(ask('/api/stats', `${sessionCookie}=${cookies(back)[sessionCookie]}`))).json(); assert.equal(answer.visits.pages, 7);
+  assert.equal(calls.find(call => call.url.pathname.endsWith('/stats/hits')).options.headers.authorization, `Bearer ${key}`);
 });
 test('S26 another address of the site is sent to the main one before the sign-in', () => {
   const response = signIn(new Request('https://preview.example/api/stats/sign-in')); assert.equal(response.headers.get('location'), `${config.origin}/#/stats`); assert.equal(response.headers.get('set-cookie'), null);

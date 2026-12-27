@@ -1,6 +1,6 @@
 import { config } from './config.mjs';
 import { challenge, clearCookie, flowCookie, flowSeconds, randomText, readCookie, sameText, seal, sessionCookie, sessionSeconds, setCookie, unseal } from './session.mjs';
-import { downloads, exchangeCode, isOwner, Refused, revoke, visits, WrongSecret } from './sources.mjs';
+import { downloads, exchangeCode, isOwner, NotExchanged, Refused, revoke, visits } from './sources.mjs';
 
 const secrets = () => ({ github: (process.env.STATS_GITHUB_SECRET ?? '').trim(), counter: (process.env.STATS_COUNTER_KEY ?? '').trim() });
 const ready = () => Boolean(config.clientId && secrets().github && secrets().counter);
@@ -30,9 +30,10 @@ export async function callback(request) {
     const life = Math.min(seconds, sessionSeconds);
     return go(page(), done, setCookie(sessionCookie, seal(sessionCookie, { token }, life, secret), life));
   } catch (error) {
-    // Only the reason goes to the log: no code, token or secret.
-    console.error(`stats sign-in failed: ${error.message}`);
-    return go(page(error instanceof WrongSecret ? 'secret' : 'failed'), done);
+    // Only a fixed text goes to the log: no code, token or secret.
+    const reason = error instanceof NotExchanged ? error.message : 'GitHub did not answer as expected';
+    console.error(`stats sign-in failed: ${reason}`);
+    return go(page(reason === 'incorrect_client_credentials' ? 'secret' : 'failed'), done);
   }
 }
 
