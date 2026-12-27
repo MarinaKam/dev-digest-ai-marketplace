@@ -5,7 +5,7 @@ export const config = {
   repository: 'MarinaKam/dev-digest-ai-marketplace',
   ownerId: 13665069,
   // Public id of the GitHub App. While it is empty the page says that it is not set up.
-  clientId: '',
+  clientId: 'Iv23lioq37n1iU2f86BQ',
   counter: 'https://marie-kam.goatcounter.com',
   // Visits before this day are our own checks.
   countedFrom: '2026-12-28',
