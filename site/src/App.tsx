@@ -14,6 +14,7 @@ import { Artifact } from './screens/artifact/Artifact';
 import { WhatsNew } from './screens/whats-new/WhatsNew';
 import { GettingStarted } from './screens/getting-started/GettingStarted';
 import { Visits } from './screens/visits/Visits';
+import { Stats } from './screens/stats/Stats';
 import { NotFound } from './screens/not-found/NotFound';
 export function App() {
   const route = useRoute(), { data, error, retry } = useCatalog();
@@ -23,6 +24,7 @@ export function App() {
   useEffect(() => { document.title = en.title; const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(open => !open); } }; addEventListener('keydown', key); return () => removeEventListener('keydown', key); }, []);
   let content;
   if (route.page === 'visits-off' || route.page === 'visits-on') content = <Visits on={route.page === 'visits-on'} />;
+  else if (route.page === 'stats') content = <Stats problem={route.params.get('error')} />;
   else if (error) content = <State title={en.loadError} retry={retry} />;
   else if (!data) content = <State title={en.loading} />;
   else {

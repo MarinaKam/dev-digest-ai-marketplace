@@ -6,7 +6,9 @@ import type { parseRoute } from './router';
 // The public GoatCounter code of the catalog: https://marie-kam.goatcounter.com
 const siteCode = 'marie-kam';
 // Both public addresses are counted. Previews have other addresses and are not.
-const published = ['https://marinakam.github.io/dev-digest-ai-marketplace/', 'https://devdigest-marketplace.vercel.app/'];
+// The second one also has the server part of the stats page.
+export const serverSite = 'https://devdigest-marketplace.vercel.app/';
+const published = ['https://marinakam.github.io/dev-digest-ai-marketplace/', serverSite];
 const optOutKey = 'catalog-visits';
 type Route = ReturnType<typeof parseRoute>;
 type Hit = { path: string; event?: boolean; referrer?: string };
