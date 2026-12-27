@@ -3,6 +3,7 @@ import type { Entry } from '../../types';
 import { en } from '../../i18n/en';
 import { createSearch } from '../../search';
 import { Card } from '../../components/Card';
+import { Dropdown } from '../../components/Dropdown';
 import { SearchBox } from '../../components/SearchBox';
 import { State } from '../../components/State';
 export function Search({ entries, params }: { entries: Entry[]; params: URLSearchParams }) {
@@ -15,7 +16,7 @@ export function Search({ entries, params }: { entries: Entry[]; params: URLSearc
     { key: 'owner', label: en.owner, values: [...new Set(entries.map(e => e.owner))].sort() },
     { key: 'plugin', label: en.plugin, values: [...new Set(entries.map(e => e.plugin))].sort() },
   ];
-  return <div className="search-layout"><aside><div className="section-title"><h2>{en.filters}</h2><a href="#/search">{en.reset}</a></div>{facets.map(f => <label key={f.key}>{f.label}<select value={params.get(f.key) ?? ''} onChange={e => change(f.key, e.target.value)}><option value="">{en.all}</option>{f.values.map(v => <option key={v} value={v}>{f.key === 'kind' ? en.kinds[v as keyof typeof en.kinds] : v}</option>)}</select></label>)}</aside>
-    <section><div className="section-title"><div><h1>{params.get('q') ? en.resultsFor(params.get('q')!) : en.allArtifacts}</h1><p role="status">{en.results(results.length)}</p></div><label>{en.sort}<select value={params.get('sort') ?? 'relevance'} onChange={e => change('sort', e.target.value)}><option value="relevance">{en.relevance}</option><option value="name">{en.name}</option><option value="date">{en.date}</option></select></label></div>
+  return <div className="search-layout"><aside><div className="section-title"><h2>{en.filters}</h2><a href="#/search">{en.reset}</a></div>{facets.map(f => <Dropdown key={f.key} label={f.label} value={params.get(f.key) ?? ''} onChange={v => change(f.key, v)} options={[{ value: '', label: en.all }, ...f.values.map(v => ({ value: v, label: f.key === 'kind' ? en.kinds[v as keyof typeof en.kinds] : v }))]} />)}</aside>
+    <section><div className="section-title"><div><h1>{params.get('q') ? en.resultsFor(params.get('q')!) : en.allArtifacts}</h1><p role="status">{en.results(results.length)}</p></div><Dropdown label={en.sort} value={params.get('sort') ?? 'relevance'} onChange={v => change('sort', v)} options={[{ value: 'relevance', label: en.relevance }, { value: 'name', label: en.name }, { value: 'date', label: en.date }]} /></div>
       <SearchBox params={params} key={params.get('q')} initial={params.get('q') ?? ''} />{results.length ? <div className="cards">{results.map(e => <Card key={e.id} entry={e} />)}</div> : <State title={entries.length ? en.noResults : en.empty} hint={entries.length ? en.noResultsHint : en.emptyHint} />}</section></div>;
 }

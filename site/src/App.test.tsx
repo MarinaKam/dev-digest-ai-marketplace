@@ -37,5 +37,20 @@ it('the page names its author and links to the portfolio', async () => {
   location.hash = '#/'; mockCatalog(); render(<App />); await screen.findByText(en.hero, { exact: false });
   expect(document.title).toContain(en.author);
   const links = screen.getAllByRole('link', { name: en.author }); expect(links).toHaveLength(2);
-  links.forEach(link => expect(link).toHaveAttribute('href', en.portfolio));
+  links.forEach(link => { expect(link).toHaveAttribute('href', en.portfolio); expect(link).toHaveAttribute('target', '_blank'); });
+});
+it('a filter dropdown writes the URL, All clears it, and no bare select is left', async () => {
+  const user = userEvent.setup(); location.hash = '#/search?sort=name'; mockCatalog(); const { container } = render(<App />);
+  const type = await screen.findByRole('combobox', { name: en.kindLabel }); expect(type).toHaveTextContent(en.all);
+  expect(screen.getByRole('combobox', { name: en.sort })).toHaveTextContent(en.name); expect(container.querySelector('select')).toBeNull();
+  await user.click(type); await user.click(screen.getByRole('option', { name: en.kinds.plugin }));
+  await waitFor(() => expect(type).toHaveTextContent(en.kinds.plugin)); expect(location.hash).toBe('#/search?sort=name&kind=plugin');
+  type.focus(); await user.keyboard('{Enter}{Home}{Enter}');
+  await waitFor(() => expect(type).toHaveTextContent(en.all)); expect(location.hash).toBe('#/search?sort=name');
+});
+it('Ctrl+K stays quiet while a dropdown is open and Escape gives the focus back', async () => {
+  const user = userEvent.setup(); location.hash = '#/search'; mockCatalog(); render(<App />);
+  const sort = await screen.findByRole('combobox', { name: en.sort }); sort.focus(); await user.keyboard('{Enter}'); expect(screen.getByRole('listbox')).toBeVisible();
+  await user.keyboard('{Control>}k{/Control}'); expect(screen.queryByRole('dialog')).toBeNull();
+  await user.keyboard('{Escape}'); await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull()); expect(sort).toHaveFocus();
 });
