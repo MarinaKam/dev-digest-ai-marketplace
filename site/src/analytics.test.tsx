@@ -13,7 +13,7 @@ let beacon: ReturnType<typeof vi.fn>;
 const hits = () => beacon.mock.calls.map(([url]) => new URL(url as string).searchParams);
 const paths = () => hits().map(query => query.get('p'));
 beforeEach(() => {
-  localStorage.clear(); sessionStorage.clear(); beacon = vi.fn(() => true); vi.stubEnv('VITE_GOATCOUNTER_CODE', 'code'); vi.stubEnv('PROD', true); vi.stubEnv('BASE_URL', '/dev-digest-ai-marketplace/'); setCounting(true);
+  localStorage.clear(); sessionStorage.clear(); beacon = vi.fn(() => true); vi.stubEnv('PROD', true); vi.stubEnv('BASE_URL', '/dev-digest-ai-marketplace/'); setCounting(true);
   Object.defineProperty(navigator, 'sendBeacon', { value: beacon, configurable: true });
   vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: true, json: async () => url.endsWith('/index.json') ? { entries: catalog.entries } : url.endsWith('/releases.json') ? [] : url.endsWith('/stats.json') ? catalog.stats : { body: 'text' } })));
 });
@@ -115,7 +115,10 @@ it('S22 an opt-out in another tab stops this one', () => { setCounting(true); lo
 it('S21 is off without a code, in development, for automation, in a frame and when the choice is unreadable', async () => {
   expect(enabled()).toBe(true); expect(enabled('')).toBe(false);
   vi.stubEnv('PROD', false); expect(enabled()).toBe(false); vi.stubEnv('PROD', true);
-  vi.stubEnv('BASE_URL', '/another-project/'); expect(enabled()).toBe(false); vi.stubEnv('BASE_URL', '/'); expect(enabled()).toBe(false); vi.stubEnv('BASE_URL', '/dev-digest-ai-marketplace/');
+  const at = (url: string) => { const { origin, pathname, hash } = new URL(url); vi.stubGlobal('location', { origin, pathname, hash }); return enabled(); };
+  expect(at('https://devdigest-marketplace.vercel.app/')).toBe(true); expect(at('https://marinakam.github.io/dev-digest-ai-marketplace/index.html')).toBe(true);
+  for (const url of ['https://devdigest-marketplace-git-branch.vercel.app/', 'https://marinakam.github.io/another-project/', 'https://marinakam.github.io/dev-digest-ai-marketplace/preview/', 'http://localhost:4173/dev-digest-ai-marketplace/']) expect(at(url)).toBe(false);
+  vi.stubGlobal('location', window.document.location);
   Object.defineProperty(navigator, 'webdriver', { value: true, configurable: true }); expect(enabled()).toBe(false); Reflect.deleteProperty(navigator, 'webdriver');
   vi.stubGlobal('self', {}); expect(enabled()).toBe(false); vi.stubGlobal('self', window);
   vi.resetModules(); const fresh = await import('./analytics'); expect(fresh.enabled()).toBe(true);
