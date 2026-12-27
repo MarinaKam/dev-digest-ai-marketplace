@@ -7,7 +7,7 @@
 ## 1. Purpose
 
 A developer finds a plugin, skill or agent, reads what it does, and copies one install command.
-Installation itself stays in the Claude Code CLI. The site is static: no backend, accounts, ratings or download counters.
+Installation itself stays in the Claude Code CLI. The site is static: no backend, accounts, ratings or download counters. Visits are counted by an external service (section 8).
 
 ## 2. Index
 
@@ -26,6 +26,7 @@ Installation itself stays in the Claude Code CLI. The site is static: no backend
 | `#/plugin/<name>` | version, owner, compatibility, dependencies with links, contents, README, changelog, install command |
 | `#/artifact/<id>` | description, parent plugin, how to call it, tools, body |
 | `#/whats-new` | releases from the changelogs |
+| `#/visits/off`, `#/visits/on` | stop or resume counting visits from this browser |
 | `#/getting-started` | add the marketplace, install, update, roll back, each with a copy button |
 
 An unknown route or id shows a not-found state with a way back.
@@ -63,3 +64,13 @@ An unknown route or id shows a not-found state with a way back.
 - Release dates come from changelog headings (`## 1.0.0 - 2026-12-22`). An entry without a date sorts last, then by name.
 - The install command works after the marketplace is added, so the detail page and Getting started show both steps.
 - Only the main catalog feeds the public index.
+
+## 8. Visit counting and feedback
+
+- S18. Visits are counted with [GoatCounter](https://www.goatcounter.com/help/privacy). It uses no cookies. It holds the IP address and browser name in memory for up to 8 hours to avoid counting a person twice, and does not save the address.
+- S19. The site sends the opened screen (`/`, `/search`, `/plugin/<name>`, `/artifact/<id>`, `/whats-new`, `/getting-started`), the screen width and, for the first screen only, the address the visitor came from without its query. GoatCounter derives country, browser and system from the request. Search text and unknown names are never sent. The counter dashboard is https://marie-kam.goatcounter.com, private to the owner; its code is set in `pages.yml`, so other builds have no counter.
+- S20. Events: `copy-add-marketplace` and `copy-install-<plugin>` after a successful copy, `click-github`, `click-feedback`. A copied command is interest, not an installation.
+- S21. Nothing is sent outside the published address, inside a frame, or from a browser that reports automation. A blocked or failed counter does not affect the catalog.
+- S22. `#/visits/off` stops counting in the current browser and stores that choice there. If the browser refuses to save it, the choice lasts until the tab is closed. If a saved choice cannot be read, nothing is counted. Nothing else about counting is stored in the browser.
+- S23. "Leave feedback" in the footer and on plugin pages opens a public GitHub issue form with the plugin name filled in.
+- S24. The plugins themselves send nothing.
