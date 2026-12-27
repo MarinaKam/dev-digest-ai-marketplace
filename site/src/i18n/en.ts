@@ -51,10 +51,10 @@ export const en = {
   stats: {
     title: 'How the marketplace is doing', private: 'Only the owner can see these numbers.',
     moved: 'The numbers are on another address', movedHint: 'This copy of the site cannot check who is asking.', moveAction: 'Open the stats page',
-    signIn: 'Sign in with GitHub', signOut: 'Sign out', signedOut: 'Sign in to see the numbers', signedOutHint: 'Only the owner of the marketplace can open them.',
+    signInFailed: 'You are not signed in', signIn: 'Sign in with GitHub', signOut: 'Sign out', signedOut: 'Sign in to see the numbers', signedOutHint: 'Only the owner of the marketplace can open them.',
     notSetUp: 'Sign-in is not set up yet', retry: 'GitHub did not answer. The numbers stay hidden until it confirms who you are.', loading: 'Loading the numbers…',
     signOutFailed: 'GitHub did not confirm the sign-out. Try again.',
-    problems: { denied: 'GitHub was not allowed to confirm the account.', other: 'This GitHub account is not the owner of the marketplace.', failed: 'The sign-in did not finish. Try again.' } as Record<string, string>,
+    problems: { denied: 'GitHub was not allowed to confirm the account.', other: 'This GitHub account is not the owner of the marketplace.', failed: 'The sign-in did not finish. Try again.', secret: 'GitHub refused the secret key of this site. The key in the hosting settings has to be replaced.' } as Record<string, string>,
     downloads: 'downloads', downloadsNote: 'Last 14 days, without the release day and, by estimate, our automatic checks',
     pages: 'pages opened', pagesNote: (from: string) => `Since ${from}, each page once per visitor`,
     copies: 'install commands copied', copiesNote: 'Someone wanted a plugin',

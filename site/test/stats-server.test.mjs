@@ -56,6 +56,18 @@ test('S26 a spent code or a refusal gives no session', async () => {
   assert.match((await callback(ask(`/api/stats/callback?code=c&state=${state}`, `${flowCookie}=${flow}`))).headers.get('location'), /error=failed$/);
   assert.match((await callback(ask(`/api/stats/callback?error=access_denied&state=${state}`, `${flowCookie}=${flow}`))).headers.get('location'), /error=denied$/);
 });
+test('S26 a wrong secret has its own message, and the log holds only the reason', async t => {
+  const log = t.mock.method(console, 'error', () => {}); const { to, flow } = begin(), state = to.searchParams.get('state');
+  const back = () => callback(ask(`/api/stats/callback?code=private-code&state=${state}`, `${flowCookie}=${flow}`));
+  github.exchange = () => reply({ error: 'incorrect_client_credentials' }); assert.match((await back()).headers.get('location'), /error=secret$/);
+  github.exchange = () => reply({ error: `odd ${secret}` }); assert.match((await back()).headers.get('location'), /error=failed$/);
+  assert.deepEqual(log.mock.calls.map(call => call.arguments), [['stats sign-in failed: incorrect_client_credentials'], ['stats sign-in failed: no token']]);
+});
+test('S26 a pasted space or line break around a secret does no harm', async () => {
+  process.env.STATS_GITHUB_SECRET = ` ${secret}\n`; process.env.STATS_COUNTER_KEY = `${key}\n`; const { to, flow } = begin();
+  const back = await callback(ask(`/api/stats/callback?code=c&state=${to.searchParams.get('state')}`, `${flowCookie}=${flow}`));
+  assert.equal(calls[0].options.body.get('client_secret'), secret); assert.equal((await stats(ask('/api/stats', `${sessionCookie}=${cookies(back)[sessionCookie]}`))).status, 200);
+});
 test('S26 another address of the site is sent to the main one before the sign-in', () => {
   const response = signIn(new Request('https://preview.example/api/stats/sign-in')); assert.equal(response.headers.get('location'), `${config.origin}/#/stats`); assert.equal(response.headers.get('set-cookie'), null);
 });

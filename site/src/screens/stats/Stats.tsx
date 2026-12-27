@@ -41,7 +41,8 @@ export function Stats({ problem }: { problem: string | null }) {
   if (view.state === 'not-set-up') return <State title={text.notSetUp} />;
   if (view.state === 'retry') return <State title={text.retry} retry={load} />;
   if (view.state === 'moved') return <section className="state"><h1>{text.moved}</h1><p>{text.movedHint}</p><a className="cta" href={`${serverSite}#/stats`}>{text.moveAction}</a></section>;
-  if (view.state !== 'ok') return <section className="state"><h1>{text.signedOut}</h1><p role="status">{(view.state === 'other' ? text.problems.other : problem && Object.hasOwn(text.problems, problem) && text.problems[problem]) || text.signedOutHint}</p><a className="cta" href="/api/stats/sign-in">{text.signIn}</a></section>;
+  const why = view.state === 'other' ? text.problems.other : problem && Object.hasOwn(text.problems, problem) ? text.problems[problem] : '';
+  if (view.state !== 'ok') return <section className="state"><h1>{why ? text.signInFailed : text.signedOut}</h1>{why ? <p role="alert" className="problem">{why}</p> : <p>{text.signedOutHint}</p>}<a className="cta" href="/api/stats/sign-in">{text.signIn}</a></section>;
   const { downloads, visits, countedFrom } = view.numbers, most = Math.max(1, ...(downloads?.days ?? []).filter(row => !row.release).map(row => row.count));
   return <>
     <div className="section-title"><h1>{text.title}</h1><button onClick={signOut}>{text.signOut}</button></div>
