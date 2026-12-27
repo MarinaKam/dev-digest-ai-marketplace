@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from './App';
 import { en } from './i18n/en';
@@ -36,7 +36,7 @@ it('query titles and both search fields follow submitted searches and route chan
 it('the page names its author and links to the portfolio', async () => {
   location.hash = '#/'; mockCatalog(); render(<App />); await screen.findByText(en.hero, { exact: false });
   expect(document.title).toContain(en.author);
-  const links = screen.getAllByRole('link', { name: en.author }); expect(links).toHaveLength(2);
+  const links = screen.getAllByRole('link', { name: `${en.author} ${en.newTab}` }); expect(links).toHaveLength(2);
   links.forEach(link => { expect(link).toHaveAttribute('href', en.portfolio); expect(link).toHaveAttribute('target', '_blank'); });
 });
 it('a filter dropdown writes the URL, All clears it, and no bare select is left', async () => {
@@ -45,12 +45,20 @@ it('a filter dropdown writes the URL, All clears it, and no bare select is left'
   expect(screen.getByRole('combobox', { name: en.sort })).toHaveTextContent(en.name); expect(container.querySelector('select')).toBeNull();
   await user.click(type); await user.click(screen.getByRole('option', { name: en.kinds.plugin }));
   await waitFor(() => expect(type).toHaveTextContent(en.kinds.plugin)); expect(location.hash).toBe('#/search?sort=name&kind=plugin');
-  type.focus(); await user.keyboard('{Enter}{Home}{Enter}');
+  expect(type).toHaveFocus(); await user.keyboard('{Enter}{Home}{Enter}');
   await waitFor(() => expect(type).toHaveTextContent(en.all)); expect(location.hash).toBe('#/search?sort=name');
 });
 it('Ctrl+K stays quiet while a dropdown is open and Escape gives the focus back', async () => {
   const user = userEvent.setup(); location.hash = '#/search'; mockCatalog(); render(<App />);
   const sort = await screen.findByRole('combobox', { name: en.sort }); sort.focus(); await user.keyboard('{Enter}'); expect(screen.getByRole('listbox')).toBeVisible();
-  await user.keyboard('{Control>}k{/Control}'); expect(screen.queryByRole('dialog')).toBeNull();
+  for (const mod of [{ ctrlKey: true }, { metaKey: true }]) { expect(fireEvent.keyDown(document.activeElement!, { key: 'k', ...mod })).toBe(false); expect(screen.queryByRole('dialog', { hidden: true })).toBeNull(); }
   await user.keyboard('{Escape}'); await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull()); expect(sort).toHaveFocus();
+  for (const mod of [{ ctrlKey: true }, { metaKey: true }]) { fireEvent.keyDown(sort, { key: 'k', ...mod }); expect(screen.getByRole('dialog')).toBeVisible(); await user.keyboard('{Escape}'); }
+});
+it.each(['', 'bogus'])('an unusable sort "%s" in the URL shows the default, and an unknown filter can be cleared', async sort => {
+  const user = userEvent.setup(); location.hash = `#/search?sort=${sort}&kind=__all__`; mockCatalog(); render(<App />);
+  expect(await screen.findByRole('combobox', { name: en.sort })).toHaveTextContent(en.relevance);
+  const type = screen.getByRole('combobox', { name: en.kindLabel }); expect(type).toHaveTextContent('__all__');
+  await user.click(type); await user.click(screen.getByRole('option', { name: en.all }));
+  await waitFor(() => expect(type).toHaveTextContent(en.all)); expect(new URLSearchParams(location.hash.split('?')[1]).has('kind')).toBe(false);
 });
