@@ -32,8 +32,6 @@ jobs:
         working-directory: site
       - run: npm run build
         working-directory: site
-        env:
-          VITE_GOATCOUNTER_CODE: marie-kam
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist

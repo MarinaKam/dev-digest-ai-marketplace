@@ -3,9 +3,10 @@ import { en } from './i18n/en';
 import type { Entry } from './types';
 import type { parseRoute } from './router';
 
-// The code is set in .github/workflows/pages.yml, so only the published build has one. Without it nothing is sent.
-const siteCode = () => (import.meta.env.VITE_GOATCOUNTER_CODE as string | undefined) ?? '';
-const publishedOrigin = 'https://marinakam.github.io';
+// The public GoatCounter code of the catalog: https://marie-kam.goatcounter.com
+const siteCode = 'marie-kam';
+// Both public addresses are counted. Previews have other addresses and are not.
+const published = ['https://marinakam.github.io/dev-digest-ai-marketplace/', 'https://devdigest-marketplace.vercel.app/'];
 const optOutKey = 'catalog-visits';
 type Route = ReturnType<typeof parseRoute>;
 type Hit = { path: string; event?: boolean; referrer?: string };
@@ -23,12 +24,12 @@ export function setCounting(on: boolean) {
   return false;
 }
 
-export function enabled(code = siteCode()) {
-  return code !== '' && import.meta.env.PROD && location.origin === publishedOrigin && [import.meta.env.BASE_URL, `${import.meta.env.BASE_URL}index.html`].includes(location.pathname) && !navigator.webdriver && window.top === window.self && !optedOut();
+export function enabled(code = siteCode) {
+  return code !== '' && import.meta.env.PROD && published.includes(location.origin + location.pathname.replace(/index\.html$/, '')) && !navigator.webdriver && window.top === window.self && !optedOut();
 }
 
 // Built by hand instead of loading count.js: that script also sends location.search and the page title.
-export function hitUrl({ path, event = false, referrer = '' }: Hit, code = siteCode()) {
+export function hitUrl({ path, event = false, referrer = '' }: Hit, code = siteCode) {
   const query = new URLSearchParams({ p: path, t: path, s: String(window.screen.width), rnd: Math.random().toString(36).slice(2, 7) });
   if (event) query.set('e', 'true');
   if (referrer) query.set('r', referrer);
