@@ -33,3 +33,9 @@ it('query titles and both search fields follow submitted searches and route chan
   expect(await screen.findByRole('heading', { name: 'All artifacts' })).toBeVisible();
   screen.getAllByRole('textbox', { name: en.search }).forEach(field => expect(field).toHaveValue(''));
 });
+it('the page names its author and links to the portfolio', async () => {
+  location.hash = '#/'; mockCatalog(); render(<App />); await screen.findByText(en.hero, { exact: false });
+  expect(document.title).toContain(en.author);
+  const links = screen.getAllByRole('link', { name: en.author }); expect(links).toHaveLength(2);
+  links.forEach(link => expect(link).toHaveAttribute('href', en.portfolio));
+});

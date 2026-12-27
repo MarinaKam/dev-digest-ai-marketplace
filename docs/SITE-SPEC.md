@@ -2,7 +2,7 @@
 
 - Status: draft, before review
 - Scope: `site/`, `scripts/build-index.mjs`, `.github/workflows/pages.yml`
-- Visual reference: the course prototype `Catalog.dc.html` (dark first, IBM Plex Sans and Mono). Its look is reused, its sample data and its generated runtime are not.
+- Look: dark first, navy and blue, Roboto and Roboto Mono, one gold action per screen. The page names its author and links to the portfolio.
 
 ## 1. Purpose
 
@@ -21,7 +21,7 @@ Installation itself stays in the Claude Code CLI. The site is static: no backend
 
 | Route | Content |
 |---|---|
-| `#/` | hero with search, keyword chips, count tiles, what is new, browse by type |
+| `#/` | hero with search, keyword chips, count tiles, the plugins, what is new |
 | `#/search?q=&kind=&keyword=&owner=&plugin=&sort=` | result cards, facets, sort by relevance, name or date; the state lives in the URL |
 | `#/plugin/<name>` | version, owner, compatibility, dependencies with links, contents, README, changelog, install command |
 | `#/artifact/<id>` | description, parent plugin, how to call it, tools, body |

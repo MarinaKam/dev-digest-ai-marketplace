@@ -2,10 +2,10 @@ const stableAdd = '/plugin marketplace add https://raw.githubusercontent.com/Mar
 const marketplaceAdd = '/plugin marketplace add MarinaKam/dev-digest-ai-marketplace';
 
 export const en = {
-  title: 'Catalog · dev-digest', brand: 'Catalog', project: 'dev-digest', github: 'GitHub ↗',
+  title: 'Claude Code plugins by Maryna Kamysheva', brand: 'Catalog', project: 'dev-digest', github: 'GitHub ↗',
   eyebrow: 'Marketplace of plugins · skills · agents', hero: 'Find the artifact you need', heroEnd: 'and install it with one copy-paste',
   intro: 'Search descriptions, keywords and documentation. Find a tool, read how it works, and add it to your workflow.',
-  search: 'Search the catalog', placeholder: 'Describe what you need — e.g. architecture', browse: 'Browse by type',
+  search: 'Search the catalog', placeholder: 'Try “architecture” or “plan”',
   whatsNew: "What's new", fullFeed: 'Full feed →', gettingStarted: 'Getting started', home: 'Home',
   kinds: { plugin: 'Plugins', skill: 'Skills', agent: 'Agents', hook: 'Hooks' },
   kind: { plugin: 'Plugin', skill: 'Skill', agent: 'Agent', hook: 'Hook' },
@@ -41,5 +41,6 @@ export const en = {
   marketplaceUpdate: '/plugin marketplace update dev-digest-ai-marketplace',
   stableAdd,
   repository: 'https://github.com/MarinaKam/dev-digest-ai-marketplace',
+  startAction: 'Install the plugins', madeBy: 'Made by', author: 'Maryna Kamysheva', portfolio: 'https://marynakamysheva.com',
   footer: 'Built from the repository. Installed in Claude Code.', skip: 'Skip to content',
 };
