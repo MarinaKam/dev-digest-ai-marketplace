@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { copyEvent, enabled, externalReferrer, hitUrl, linkEvent, screenPath } from './analytics';
+import { setCounting, trackCopy, copyEvent, enabled, externalReferrer, hitUrl, linkEvent, screenPath } from './analytics';
 import { App } from './App';
 import { parseRoute } from './router';
 import { en } from './i18n/en';
@@ -13,7 +13,7 @@ let beacon: ReturnType<typeof vi.fn>;
 const hits = () => beacon.mock.calls.map(([url]) => new URL(url as string).searchParams);
 const paths = () => hits().map(query => query.get('p'));
 beforeEach(() => {
-  localStorage.clear(); beacon = vi.fn(() => true); vi.stubEnv('VITE_GOATCOUNTER_CODE', 'code');
+  localStorage.clear(); beacon = vi.fn(() => true); vi.stubEnv('VITE_GOATCOUNTER_CODE', 'code'); vi.stubEnv('PROD', true); vi.stubEnv('BASE_URL', '/dev-digest-ai-marketplace/'); setCounting(true);
   Object.defineProperty(navigator, 'sendBeacon', { value: beacon, configurable: true });
   vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: true, json: async () => url.endsWith('/index.json') ? { entries: catalog.entries } : url.endsWith('/releases.json') ? [] : url.endsWith('/stats.json') ? catalog.stats : { body: 'text' } })));
 });
@@ -55,10 +55,26 @@ it('S19 counts each screen once and never sends the search text', async () => {
   location.hash = '#/'; render(<App />);
   await waitFor(() => expect(paths()).toEqual(['/']));
   location.hash = `#/search?q=${secret}`; await waitFor(() => expect(paths()).toEqual(['/', '/search']));
-  location.hash = `#/search?q=${secret}&kind=plugin`; expect(await screen.findByText(en.noResults)).toBeVisible();
+  location.hash = '#/search?kind=plugin'; expect(await screen.findByRole('heading', { name: 'All artifacts' })).toBeVisible(); expect(paths()).toEqual(['/', '/search']);
   location.hash = `#/plugin/${secret}`; expect(await screen.findByText(en.notFound)).toBeVisible();
-  location.hash = '#/plugin/architecture-review'; await waitFor(() => expect(paths()).toEqual(['/', '/search', '/plugin/architecture-review']));
+  location.hash = `#/artifact/${secret}`; await waitFor(() => expect(screen.getByText(en.notFound)).toBeVisible());
+  location.hash = '#/plugin/architecture-review'; await waitFor(() => expect(paths()).toHaveLength(3));
+  location.hash = '#/'; await waitFor(() => expect(paths()).toEqual(['/', '/search', '/plugin/architecture-review', '/']));
   expect(JSON.stringify(beacon.mock.calls)).not.toContain(secret);
+});
+it('S19 sends the source once, without its query', async () => {
+  vi.spyOn(document, 'referrer', 'get').mockReturnValue(`https://example.com/post?q=${secret}`); location.hash = '#/'; render(<App />);
+  await waitFor(() => expect(paths()).toEqual(['/'])); location.hash = '#/whats-new'; await waitFor(() => expect(paths()).toHaveLength(2));
+  expect(hits().map(query => query.get('r'))).toEqual(['https://example.com/post', null]);
+});
+it('S21 falls back to one image request when the beacon is refused', async () => {
+  beacon.mockReturnValue(false); const images: string[] = []; vi.stubGlobal('Image', class { set src(url: string) { images.push(url); } });
+  location.hash = `#/search?q=${secret}`; render(<App />); await waitFor(() => expect(images).toHaveLength(1));
+  expect(new URL(images[0]).searchParams.get('p')).toBe('/search'); expect(images[0]).not.toContain(secret);
+});
+it('S20 ignores a copied command for a plugin that is not in the catalog', async () => {
+  location.hash = '#/'; render(<App />); await waitFor(() => expect(paths()).toEqual(['/']));
+  trackCopy(`claude plugin install ${secret}@marketplace`); expect(paths()).toEqual(['/']);
 });
 it('S20 S23 sends copy, feedback and GitHub events, and nothing for a failed copy', async () => {
   const user = userEvent.setup(); location.hash = '#/plugin/architecture-review'; render(<App />);
@@ -76,12 +92,22 @@ it('S21 a throwing counter leaves the catalog usable', async () => {
   expect(await screen.findByRole('heading', { name: 'architecture-review' })).toBeVisible(); expect(beacon).toHaveBeenCalled();
 });
 it('S22 the visits link stops and resumes counting in this browser', async () => {
-  location.hash = '#/visits/off'; render(<App />); expect(await screen.findByText(en.visitsOff)).toBeVisible(); expect(enabled()).toBe(false);
-  location.hash = '#/'; expect(await screen.findByText(en.browse)).toBeVisible(); expect(beacon).not.toHaveBeenCalled();
-  location.hash = '#/visits/on'; expect(await screen.findByText(en.visitsOn)).toBeVisible(); expect(enabled()).toBe(true);
+  location.hash = '#/visits/off'; render(<App />); expect(await screen.findByText(en.visitsOff)).toBeVisible(); expect(localStorage.getItem('catalog-visits')).toBe('off');
+  location.hash = '#/'; expect(await screen.findByText(en.eyebrow)).toBeVisible(); expect(beacon).not.toHaveBeenCalled();
+  location.hash = '#/visits/on'; expect(await screen.findByText(en.visitsOn)).toBeVisible();
+  location.hash = '#/whats-new'; await waitFor(() => expect(paths()).toEqual(['/whats-new']));
 });
-it('S21 is off without a site code and for automated browsers', () => {
+it('S22 works when the catalog fails to load, and for the tab when saving is refused', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota'); });
+  location.hash = '#/visits/off'; render(<App />); expect(await screen.findByText(en.visitsOffTab)).toBeVisible(); expect(enabled()).toBe(false);
+});
+it('S21 is off without a code, in development, for automation, in a frame and when the choice is unreadable', async () => {
   expect(enabled()).toBe(true); expect(enabled('')).toBe(false);
-  Object.defineProperty(navigator, 'webdriver', { value: true, configurable: true }); expect(enabled()).toBe(false);
-  Reflect.deleteProperty(navigator, 'webdriver');
+  vi.stubEnv('PROD', false); expect(enabled()).toBe(false); vi.stubEnv('PROD', true);
+  vi.stubEnv('BASE_URL', '/another-project/'); expect(enabled()).toBe(false); vi.stubEnv('BASE_URL', '/dev-digest-ai-marketplace/');
+  Object.defineProperty(navigator, 'webdriver', { value: true, configurable: true }); expect(enabled()).toBe(false); Reflect.deleteProperty(navigator, 'webdriver');
+  vi.stubGlobal('self', {}); expect(enabled()).toBe(false); vi.stubGlobal('self', window);
+  vi.resetModules(); const fresh = await import('./analytics'); expect(fresh.enabled()).toBe(true);
+  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied'); }); expect(fresh.enabled()).toBe(false);
 });

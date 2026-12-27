@@ -2,7 +2,7 @@
 
 - Status: draft, before review
 - Scope: `site/`, `scripts/build-index.mjs`, `.github/workflows/pages.yml`
-- Visual reference: the course prototype `Catalog.dc.html` (dark first, IBM Plex Sans and Mono). Its look is reused, its sample data and its generated runtime are not.
+- Look: dark first, navy and blue, Roboto and Roboto Mono, one gold action per screen. The page names its author and links to the portfolio.
 
 ## 1. Purpose
 
@@ -21,7 +21,7 @@ Installation itself stays in the Claude Code CLI. The site is static: no backend
 
 | Route | Content |
 |---|---|
-| `#/` | hero with search, keyword chips, count tiles, what is new, browse by type |
+| `#/` | hero with search, keyword chips, count tiles, the plugins, what is new |
 | `#/search?q=&kind=&keyword=&owner=&plugin=&sort=` | result cards, facets, sort by relevance, name or date; the state lives in the URL |
 | `#/plugin/<name>` | version, owner, compatibility, dependencies with links, contents, README, changelog, install command |
 | `#/artifact/<id>` | description, parent plugin, how to call it, tools, body |
@@ -68,9 +68,9 @@ An unknown route or id shows a not-found state with a way back.
 ## 8. Visit counting and feedback
 
 - S18. Visits are counted with [GoatCounter](https://www.goatcounter.com/help/privacy). It uses no cookies. It holds the IP address and browser name in memory for up to 8 hours to avoid counting a person twice, and does not save the address.
-- S19. The site sends the opened screen (`/`, `/search`, `/plugin/<name>`, `/artifact/<id>`, `/whats-new`, `/getting-started`), the screen width and, for the first screen only, the address the visitor came from without its query. GoatCounter derives country, browser, system and language from the request. Search text and unknown names are never sent.
+- S19. The site sends the opened screen (`/`, `/search`, `/plugin/<name>`, `/artifact/<id>`, `/whats-new`, `/getting-started`), the screen width and, for the first screen only, the address the visitor came from without its query. GoatCounter derives country, browser and system from the request. Search text and unknown names are never sent. The counter dashboard is https://marie-kam.goatcounter.com, private to the owner; its code is set in `pages.yml`, so other builds have no counter.
 - S20. Events: `copy-add-marketplace` and `copy-install-<plugin>` after a successful copy, `click-github`, `click-feedback`. A copied command is interest, not an installation.
 - S21. Nothing is sent outside the published address, inside a frame, or from a browser that reports automation. A blocked or failed counter does not affect the catalog.
-- S22. `#/visits/off` stops counting in the current browser and stores that choice there. Nothing else about counting is stored in the browser.
+- S22. `#/visits/off` stops counting in the current browser and stores that choice there. If the browser refuses to save it, the choice lasts until the tab is closed. If a saved choice cannot be read, nothing is counted. Nothing else about counting is stored in the browser.
 - S23. "Leave feedback" in the footer and on plugin pages opens a public GitHub issue form with the plugin name filled in.
 - S24. The plugins themselves send nothing.

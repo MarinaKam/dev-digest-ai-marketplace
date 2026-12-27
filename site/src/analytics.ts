@@ -5,16 +5,19 @@ import type { parseRoute } from './router';
 
 // The code is set in .github/workflows/pages.yml, so only the published build has one. Without it nothing is sent.
 const siteCode = () => (import.meta.env.VITE_GOATCOUNTER_CODE as string | undefined) ?? '';
-const publishedHost = 'marinakam.github.io';
+const publishedOrigin = 'https://marinakam.github.io';
 const optOutKey = 'catalog-visits';
 type Route = ReturnType<typeof parseRoute>;
 type Hit = { path: string; event?: boolean; referrer?: string };
 
-function optedOut() { try { return localStorage.getItem(optOutKey) === 'off'; } catch { return false; } }
-export function setCounting(on: boolean) { try { if (on) localStorage.removeItem(optOutKey); else localStorage.setItem(optOutKey, 'off'); return true; } catch { return false; } }
+// Remembers the choice for this tab when the browser refuses to save it.
+let tabChoice: boolean | null = null;
+// If the saved choice cannot be read, the visitor may have opted out, so nothing is counted.
+function optedOut() { if (tabChoice !== null) return !tabChoice; try { return localStorage.getItem(optOutKey) === 'off'; } catch { return true; } }
+export function setCounting(on: boolean) { tabChoice = on; try { if (on) localStorage.removeItem(optOutKey); else localStorage.setItem(optOutKey, 'off'); return true; } catch { return false; } }
 
 export function enabled(code = siteCode()) {
-  return code !== '' && location.hostname === publishedHost && !navigator.webdriver && window.top === window.self && !optedOut();
+  return code !== '' && import.meta.env.PROD && location.origin === publishedOrigin && location.pathname.startsWith(import.meta.env.BASE_URL) && !navigator.webdriver && window.top === window.self && !optedOut();
 }
 
 // Built by hand instead of loading count.js: that script also sends location.search and the page title.
@@ -44,7 +47,8 @@ export function copyEvent(command: string) {
   const plugin = command.match(/ plugin install ([\w-]+)@|^\/plugin install ([\w-]+)@/);
   return plugin ? `copy-install-${plugin[1] ?? plugin[2]}` : null;
 }
-export function trackCopy(command: string) { const path = copyEvent(command); if (path) send({ path, event: true }); }
+let pluginNames: string[] = [];
+export function trackCopy(command: string) { const path = copyEvent(command); if (path === 'copy-add-marketplace' || path && pluginNames.includes(path.slice('copy-install-'.length))) send({ path, event: true }); }
 export function linkEvent(href: string) {
   if (href.startsWith(`${en.repository}/issues/new`)) return 'click-feedback';
   return href === en.repository || href.startsWith(`${en.repository}/`) ? 'click-github' : null;
@@ -56,6 +60,7 @@ export function externalReferrer(referrer: string) {
 
 export function useAnalytics(route: Route, entries?: Entry[]) {
   const path = entries ? screenPath(route, entries) : null, first = useRef(true);
+  useEffect(() => { pluginNames = (entries ?? []).filter(e => e.kind === 'plugin').map(e => e.name); }, [entries]);
   useEffect(() => {
     if (!path) return;
     send({ path, referrer: first.current ? externalReferrer(document.referrer) : '' });

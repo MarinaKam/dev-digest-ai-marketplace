@@ -22,7 +22,8 @@ export function App() {
   useEffect(() => { document.documentElement.dataset.theme = theme; try { localStorage.setItem('catalog-theme', theme); } catch { /* theme still works without storage */ } }, [theme]);
   useEffect(() => { document.title = en.title; const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(open => !open); } }; addEventListener('keydown', key); return () => removeEventListener('keydown', key); }, []);
   let content;
-  if (error) content = <State title={en.loadError} retry={retry} />;
+  if (route.page === 'visits-off' || route.page === 'visits-on') content = <Visits on={route.page === 'visits-on'} />;
+  else if (error) content = <State title={en.loadError} retry={retry} />;
   else if (!data) content = <State title={en.loading} />;
   else {
     const entry = data.entries.find(e => route.page === 'plugin' ? e.kind === 'plugin' && e.name === route.id : e.kind !== 'plugin' && e.id === route.id);
@@ -33,10 +34,8 @@ export function App() {
       case 'artifact': content = entry ? <Artifact key={entry.id} entry={entry} /> : <NotFound />; break;
       case 'whats-new': content = <WhatsNew releases={data.releases} />; break;
       case 'getting-started': content = <GettingStarted entries={data.entries} />; break;
-      case 'visits-off': content = <Visits key="off" on={false} />; break;
-      case 'visits-on': content = <Visits key="on" on />; break;
       default: content = <NotFound />;
     }
   }
-  return <><a className="skip" href="#content" onClick={e => { e.preventDefault(); document.getElementById('content')?.focus(); }}>{en.skip}</a><div inert={palette}><Header params={route.page === 'search' ? route.params : undefined} open={() => setPalette(true)} theme={theme} toggle={() => setTheme(t => t === 'dark' ? 'light' : 'dark')} /><nav className="nav"><a href="#/search">{en.allArtifacts}</a><a href="#/whats-new">{en.whatsNew}</a><a href="#/getting-started">{en.gettingStarted}</a></nav><main id="content" tabIndex={-1}>{content}</main><footer className="footer">{en.footer}<a href={en.repository}>{en.github}</a><FeedbackLink /><span>{en.visitsNote} <a href={en.visitsNoteUrl}>{en.visitsNoteLink}</a></span></footer></div>{palette && <Palette entries={data?.entries ?? []} close={() => setPalette(false)} />}</>;
+  return <><a className="skip" href="#content" onClick={e => { e.preventDefault(); document.getElementById('content')?.focus(); }}>{en.skip}</a><div inert={palette}><Header params={route.page === 'search' ? route.params : undefined} open={() => setPalette(true)} theme={theme} toggle={() => setTheme(t => t === 'dark' ? 'light' : 'dark')} /><nav className="nav"><a href="#/search">{en.allArtifacts}</a><a href="#/whats-new">{en.whatsNew}</a><a href="#/getting-started">{en.gettingStarted}</a></nav><main id="content" tabIndex={-1}>{content}</main><footer className="footer"><span>{en.footer} {en.madeBy} <a href={en.portfolio}>{en.author}</a>.</span><a href={en.repository}>{en.github}</a><FeedbackLink /><span>{en.visitsNote} <a href={en.visitsNoteUrl}>{en.visitsNoteLink}</a></span></footer></div>{palette && <Palette entries={data?.entries ?? []} close={() => setPalette(false)} />}</>;
 }
