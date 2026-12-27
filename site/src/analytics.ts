@@ -10,14 +10,21 @@ const optOutKey = 'catalog-visits';
 type Route = ReturnType<typeof parseRoute>;
 type Hit = { path: string; event?: boolean; referrer?: string };
 
-// Remembers the choice for this tab when the browser refuses to save it.
-let tabChoice: boolean | null = null;
+// Set only when neither storage accepts the opt-out; it then lasts until the page is closed.
+let offInMemory = false;
 // If the saved choice cannot be read, the visitor may have opted out, so nothing is counted.
-function optedOut() { if (tabChoice !== null) return !tabChoice; try { return localStorage.getItem(optOutKey) === 'off'; } catch { return true; } }
-export function setCounting(on: boolean) { tabChoice = on; try { if (on) localStorage.removeItem(optOutKey); else localStorage.setItem(optOutKey, 'off'); return true; } catch { return false; } }
+function optedOut() { if (offInMemory) return true; try { return localStorage.getItem(optOutKey) === 'off' || sessionStorage.getItem(optOutKey) === 'off'; } catch { return true; } }
+// Returns false when an opt-out holds only for this tab.
+export function setCounting(on: boolean) {
+  offInMemory = false;
+  if (on) { try { localStorage.removeItem(optOutKey); sessionStorage.removeItem(optOutKey); } catch { /* unreadable storage already stops counting */ } return true; }
+  try { localStorage.setItem(optOutKey, 'off'); return true; } catch { /* fall back to this tab */ }
+  try { sessionStorage.setItem(optOutKey, 'off'); } catch { offInMemory = true; }
+  return false;
+}
 
 export function enabled(code = siteCode()) {
-  return code !== '' && import.meta.env.PROD && location.origin === publishedOrigin && location.pathname.startsWith(import.meta.env.BASE_URL) && !navigator.webdriver && window.top === window.self && !optedOut();
+  return code !== '' && import.meta.env.PROD && location.origin === publishedOrigin && [import.meta.env.BASE_URL, `${import.meta.env.BASE_URL}index.html`].includes(location.pathname) && !navigator.webdriver && window.top === window.self && !optedOut();
 }
 
 // Built by hand instead of loading count.js: that script also sends location.search and the page title.

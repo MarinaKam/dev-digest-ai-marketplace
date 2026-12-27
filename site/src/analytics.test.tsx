@@ -13,7 +13,7 @@ let beacon: ReturnType<typeof vi.fn>;
 const hits = () => beacon.mock.calls.map(([url]) => new URL(url as string).searchParams);
 const paths = () => hits().map(query => query.get('p'));
 beforeEach(() => {
-  localStorage.clear(); beacon = vi.fn(() => true); vi.stubEnv('VITE_GOATCOUNTER_CODE', 'code'); vi.stubEnv('PROD', true); vi.stubEnv('BASE_URL', '/dev-digest-ai-marketplace/'); setCounting(true);
+  localStorage.clear(); sessionStorage.clear(); beacon = vi.fn(() => true); vi.stubEnv('VITE_GOATCOUNTER_CODE', 'code'); vi.stubEnv('PROD', true); vi.stubEnv('BASE_URL', '/dev-digest-ai-marketplace/'); setCounting(true);
   Object.defineProperty(navigator, 'sendBeacon', { value: beacon, configurable: true });
   vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: true, json: async () => url.endsWith('/index.json') ? { entries: catalog.entries } : url.endsWith('/releases.json') ? [] : url.endsWith('/stats.json') ? catalog.stats : { body: 'text' } })));
 });
@@ -55,7 +55,7 @@ it('S19 counts each screen once and never sends the search text', async () => {
   location.hash = '#/'; render(<App />);
   await waitFor(() => expect(paths()).toEqual(['/']));
   location.hash = `#/search?q=${secret}`; await waitFor(() => expect(paths()).toEqual(['/', '/search']));
-  location.hash = '#/search?kind=plugin'; expect(await screen.findByRole('heading', { name: 'All artifacts' })).toBeVisible(); expect(paths()).toEqual(['/', '/search']);
+  location.hash = '#/search?q=architecture'; expect(await screen.findByRole('heading', { name: 'Results for “architecture”' })).toBeVisible(); expect(paths()).toEqual(['/', '/search']);
   location.hash = `#/plugin/${secret}`; expect(await screen.findByText(en.notFound)).toBeVisible();
   location.hash = `#/artifact/${secret}`; await waitFor(() => expect(screen.getByText(en.notFound)).toBeVisible());
   location.hash = '#/plugin/architecture-review'; await waitFor(() => expect(paths()).toHaveLength(3));
@@ -97,15 +97,25 @@ it('S22 the visits link stops and resumes counting in this browser', async () =>
   location.hash = '#/visits/on'; expect(await screen.findByText(en.visitsOn)).toBeVisible();
   location.hash = '#/whats-new'; await waitFor(() => expect(paths()).toEqual(['/whats-new']));
 });
-it('S22 works when the catalog fails to load, and for the tab when saving is refused', async () => {
-  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
-  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota'); });
-  location.hash = '#/visits/off'; render(<App />); expect(await screen.findByText(en.visitsOffTab)).toBeVisible(); expect(enabled()).toBe(false);
+it('S22 works while the catalog is loading and after it failed to load', async () => {
+  vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {}))); location.hash = '#/'; const loading = render(<App />); expect(screen.getByText(en.loading)).toBeVisible();
+  location.hash = '#/visits/off'; expect(await screen.findByText(en.visitsOff)).toBeVisible(); expect(enabled()).toBe(false); loading.unmount(); setCounting(true);
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline'))); location.hash = '#/'; render(<App />); expect(await screen.findByText(en.loadError)).toBeVisible();
+  location.hash = '#/visits/off'; expect(await screen.findByText(en.visitsOff)).toBeVisible(); expect(enabled()).toBe(false);
 });
+it('S22 an opt-out that cannot be saved survives a reload of the tab, or lasts for the page', async () => {
+  const write = Storage.prototype.setItem;
+  const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) { if (this === localStorage) throw new Error('quota'); write.call(this, key, value); });
+  location.hash = '#/visits/off'; render(<App />); expect(await screen.findByText(en.visitsOffTab)).toBeVisible();
+  vi.resetModules(); expect((await import('./analytics')).enabled()).toBe(false);
+  setCounting(true); expect(enabled()).toBe(true);
+  spy.mockImplementation(() => { throw new Error('quota'); }); expect(setCounting(false)).toBe(false); expect(enabled()).toBe(false);
+});
+it('S22 an opt-out in another tab stops this one', () => { setCounting(true); localStorage.setItem('catalog-visits', 'off'); expect(enabled()).toBe(false); });
 it('S21 is off without a code, in development, for automation, in a frame and when the choice is unreadable', async () => {
   expect(enabled()).toBe(true); expect(enabled('')).toBe(false);
   vi.stubEnv('PROD', false); expect(enabled()).toBe(false); vi.stubEnv('PROD', true);
-  vi.stubEnv('BASE_URL', '/another-project/'); expect(enabled()).toBe(false); vi.stubEnv('BASE_URL', '/dev-digest-ai-marketplace/');
+  vi.stubEnv('BASE_URL', '/another-project/'); expect(enabled()).toBe(false); vi.stubEnv('BASE_URL', '/'); expect(enabled()).toBe(false); vi.stubEnv('BASE_URL', '/dev-digest-ai-marketplace/');
   Object.defineProperty(navigator, 'webdriver', { value: true, configurable: true }); expect(enabled()).toBe(false); Reflect.deleteProperty(navigator, 'webdriver');
   vi.stubGlobal('self', {}); expect(enabled()).toBe(false); vi.stubGlobal('self', window);
   vi.resetModules(); const fresh = await import('./analytics'); expect(fresh.enabled()).toBe(true);
