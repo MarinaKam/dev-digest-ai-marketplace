@@ -23,9 +23,9 @@ it('getting started copies the short add command and defaults to the project ins
   const command = screen.getByText('/plugin marketplace add MarinaKam/dev-digest-ai-marketplace');
   await user.click(within(command.parentElement!).getByRole('button'));
   expect(copy).toHaveBeenCalledWith('/plugin marketplace add MarinaKam/dev-digest-ai-marketplace');
-  expect(screen.getByLabelText(en.choosePlugin)).toHaveValue('sdd-engineering');
+  expect(screen.getByLabelText(en.choosePlugin)).toHaveTextContent('sdd-engineering'); expect(document.querySelector('select')).toBeNull();
   expect(screen.getByText('claude plugin install sdd-engineering@dev-digest-ai-marketplace --scope project')).toBeVisible();
-  await user.selectOptions(screen.getByLabelText(en.choosePlugin), 'architecture-review');
+  await user.click(screen.getByLabelText(en.choosePlugin)); await user.click(screen.getByRole('option', { name: 'architecture-review' }));
   expect(screen.getByText('claude plugin install architecture-review@dev-digest-ai-marketplace --scope project')).toBeVisible();
 });
 

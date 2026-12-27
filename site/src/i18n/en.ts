@@ -41,7 +41,7 @@ export const en = {
   marketplaceUpdate: '/plugin marketplace update dev-digest-ai-marketplace',
   stableAdd,
   repository: 'https://github.com/MarinaKam/dev-digest-ai-marketplace',
-  startAction: 'Install the plugins', madeBy: 'Made by', author: 'Maryna Kamysheva', portfolio: 'https://marynakamysheva.com',
+  startAction: 'Install the plugins', madeBy: 'Made by', author: 'Maryna Kamysheva', newTab: '(opens in a new tab)', portfolio: 'https://marynakamysheva.com',
   footer: 'Built from the repository. Installed in Claude Code.', skip: 'Skip to content',
   feedback: 'Leave feedback', pluginFeedback: 'Leave feedback about this plugin',
   feedbackUrl: (plugin?: string) => `https://github.com/MarinaKam/dev-digest-ai-marketplace/issues/new?${new URLSearchParams({ template: 'feedback.yml', ...(plugin && { plugin }) })}`,
