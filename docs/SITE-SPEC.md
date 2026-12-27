@@ -40,7 +40,7 @@ An unknown route or id shows a not-found state with a way back.
 - S10. Dark theme by default, light theme on request, remembered in the browser.
 - S11. Loading, load error (with retry), no results and empty catalog are separate states.
 - S12. All interface strings are in one file, `site/src/i18n/en.ts`.
-- S13. Usable at 375 px width, with labelled controls and visible focus.
+- S13. Usable at 375 px width, with labelled controls and visible focus. Every dropdown is the shared `Dropdown` component built on Radix Select, never a bare `<select>`.
 - S14. Not in this version: dependency graph drawing, collections, RSS, semantic search.
 
 ## 5. Build and deployment
