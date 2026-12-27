@@ -48,6 +48,6 @@ export async function signOut(request) {
   if (request.headers.get('origin') !== config.origin) return answer(403, { state: 'refused' });
   const { github: secret } = secrets(), session = secret && unseal(sessionCookie, cookieOf(request, sessionCookie), secret);
   // GitHub forgets the token too, so a copied cookie is worth nothing.
-  if (session) await revoke(session.token, secret).catch(() => {});
+  try { if (session) await revoke(session.token, secret); } catch { return answer(502, { state: 'retry' }); }
   return answer(200, { state: 'signed-out' }, clearCookie(sessionCookie));
 }

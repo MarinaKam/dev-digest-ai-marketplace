@@ -6,20 +6,20 @@ import { callback, signIn, signOut, stats } from '../server/stats.mjs';
 
 // The real handlers run; only the network is replaced.
 const secret = 'test-app-secret', key = 'test-counter-key', token = 'test-user-token', realFetch = globalThis.fetch, savedId = config.clientId;
-let calls, github;
+let calls, github, withdrawn;
 const reply = (body, status = 200) => new Response(JSON.stringify(body), { status });
 beforeEach(() => {
-  calls = []; config.clientId = 'test-client'; process.env.STATS_GITHUB_SECRET = secret; process.env.STATS_COUNTER_KEY = key;
-  github = { user: () => reply({ id: config.ownerId }), exchange: () => reply({ access_token: token, expires_in: 28800 }), clones: () => reply({ clones: [{ timestamp: '2026-12-23T00:00:00Z', count: 512 }, { timestamp: '2026-12-24T00:00:00Z', count: 43 }, { timestamp: '2026-12-25T00:00:00Z', count: 1 }] }), hits: () => reply({ hits: [{ path: '/', event: false, count: 4 }, { path: '/plugin/research-tools', event: false, count: 3 }, { path: 'copy-install-research-tools', event: true, count: 2 }, { path: 'click-feedback', event: true, count: 1 }] }) };
+  calls = []; withdrawn = false; config.clientId = 'test-client'; process.env.STATS_GITHUB_SECRET = secret; process.env.STATS_COUNTER_KEY = key;
+  github = { withdraw: () => { withdrawn = true; return new Response(null, { status: 204 }); }, user: () => reply({ id: config.ownerId }), exchange: () => reply({ access_token: token, expires_in: 28800 }), clones: () => reply({ clones: [{ timestamp: '2026-12-23T00:00:00Z', count: 512 }, { timestamp: '2026-12-24T00:00:00Z', count: 43 }, { timestamp: '2026-12-25T00:00:00Z', count: 1 }] }), hits: () => reply({ hits: [{ path: '/', event: false, count: 4 }, { path: '/plugin/research-tools', event: false, count: 3 }, { path: 'copy-install-research-tools', event: true, count: 2 }, { path: 'click-feedback', event: true, count: 1 }] }) };
   globalThis.fetch = async (input, options = {}) => {
     const url = new URL(input); calls.push({ url, options }); assert.equal(options.redirect, 'error');
     if (url.pathname === '/login/oauth/access_token') return github.exchange();
-    if (url.pathname === '/user') return github.user();
+    if (url.pathname === '/user') return withdrawn ? reply({}, 401) : github.user();
     if (url.pathname.endsWith('/traffic/clones')) return github.clones();
-    if (url.pathname.endsWith('/actions/runs')) return reply({ total_count: 3, workflow_runs: [{ created_at: '2026-12-24T10:00:00Z', path: '.github/workflows/validate.yml', run_attempt: 1 }, { created_at: '2026-12-24T10:00:00Z', path: '.github/workflows/pages.yml', run_attempt: 1 }, { created_at: '2026-12-25T10:00:00Z', path: '.github/workflows/validate.yml', run_attempt: 1 }] });
+    if (url.pathname.endsWith('/actions/runs')) return reply({ total_count: 4, workflow_runs: [{ created_at: '2026-12-24T10:00:00Z', path: '.github/workflows/validate.yml', run_attempt: 1, conclusion: 'cancelled' }, { created_at: '2026-12-24T10:00:00Z', path: '.github/workflows/validate.yml', run_attempt: 1 }, { created_at: '2026-12-24T10:00:00Z', path: '.github/workflows/pages.yml', run_attempt: 1 }, { created_at: '2026-12-25T10:00:00Z', path: '.github/workflows/validate.yml', run_attempt: 1 }] });
     if (url.pathname.endsWith('/stats/hits')) return github.hits();
     if (url.pathname.includes('/api/v0/stats/')) return reply({ stats: [{ name: 'Google', count: 2 }, { name: 'zero', count: 0 }] });
-    if (options.method === 'DELETE') return new Response(null, { status: 204 });
+    if (options.method === 'DELETE') return github.withdraw();
     throw new Error(`unexpected ${url}`);
   };
 });
@@ -90,6 +90,18 @@ test('S27 one source that is down does not hide the other', async t => {
 test('S26 sign-out withdraws the token and works only from the site', async () => {
   assert.equal((await signOut(ask('/api/stats/sign-out', session(), { method: 'POST', headers: { origin: 'https://evil.example' } }))).status, 403); assert.equal(calls.length, 0);
   const response = await signOut(ask('/api/stats/sign-out', session(), { method: 'POST', headers: { origin: config.origin } })); assert.equal(cookies(response)[sessionCookie], ''); assert.equal(calls[0].options.method, 'DELETE');
+});
+test('S26 sign-out is not claimed until GitHub confirms it', async () => {
+  const cookie = session(), leave = () => signOut(ask('/api/stats/sign-out', cookie, { method: 'POST', headers: { origin: config.origin } })), confirm = github.withdraw;
+  for (const broken of [() => reply({}, 500), () => { throw new Error('timeout'); }]) { github.withdraw = broken; const response = await leave(); assert.equal(response.status, 502); assert.equal(cookies(response)[sessionCookie], undefined); }
+  github.withdraw = confirm; assert.equal((await leave()).status, 200); assert.equal((await stats(ask('/api/stats', cookie))).status, 401);
+});
+test('S27 reads the paths after the first hundred', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-01-02T00:00:00Z') });
+  const first = Array.from({ length: 100 }, (_, i) => ({ path: `/artifact/${i}`, path_id: i + 1, event: false, count: 1 })); let part = 0;
+  github.hits = () => part++ ? reply({ hits: [{ path: 'click-feedback', path_id: 101, event: true, count: 1 }], more: false }) : reply({ hits: first, more: true });
+  const { visits } = await (await stats(ask('/api/stats', session({ token }, 60, Date.now())))).json(); assert.equal(visits.feedback, 1); assert.equal(visits.pages, 100);
+  assert.equal(calls.filter(call => call.url.pathname.endsWith('/hits'))[1].url.searchParams.get('exclude_paths').split(',').length, 100);
 });
 test('S26 without its settings the page only says so', async () => {
   for (const missing of ['STATS_GITHUB_SECRET', 'STATS_COUNTER_KEY']) { const saved = process.env[missing]; delete process.env[missing]; const response = await stats(ask('/api/stats', session())); assert.equal(response.status, 503); assert.deepEqual(await response.json(), { state: 'not-set-up' }); assert.equal(signIn(ask('/api/stats/sign-in')).headers.get('location'), `${config.origin}/#/stats`); process.env[missing] = saved; }

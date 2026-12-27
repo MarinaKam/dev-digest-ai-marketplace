@@ -20,10 +20,12 @@ export async function exchangeCode({ code, verifier, secret }) {
 }
 export const isOwner = async token => (await github('/user', token)).id === config.ownerId;
 export async function revoke(token, secret) {
-  await fetch(`https://api.github.com/applications/${config.clientId}/token`, {
+  const answer = await fetch(`https://api.github.com/applications/${config.clientId}/token`, {
     method: 'DELETE', redirect: 'error', signal: AbortSignal.timeout(4000), body: JSON.stringify({ access_token: token }),
     headers: { accept: 'application/vnd.github+json', authorization: `Basic ${Buffer.from(`${config.clientId}:${secret}`).toString('base64')}`, 'user-agent': 'marketplace-stats' },
   });
+  // 404 means that GitHub no longer knows the token.
+  if (answer.status !== 204 && answer.status !== 404) throw new Error(`status ${answer.status}`);
 }
 
 // GitHub keeps 14 days of downloads and does not say who made them.
@@ -33,7 +35,8 @@ export async function downloads(token) {
   const own = {};
   if (days.length) for (let page = 1; page <= 10; page++) {
     const { workflow_runs: runs, total_count: total } = await github(`/repos/${config.repository}/actions/runs?created=%3E%3D${days[0].day}&per_page=100&page=${page}`, token);
-    for (const run of runs) { const day = run.created_at.slice(0, 10); own[day] = (own[day] ?? 0) + (config.checkouts[run.path] ?? 0) * (run.run_attempt ?? 1); }
+    // An estimate: a cancelled run may have copied the repository or not.
+    for (const run of runs) if (run.conclusion !== 'cancelled') { const day = run.created_at.slice(0, 10); own[day] = (own[day] ?? 0) + (config.checkouts[run.path] ?? 0) * (run.run_attempt ?? 1); }
     if (!runs.length || page * 100 >= total) break;
   }
   const rows = days.map(({ day, all }) => ({ day, count: Math.max(0, all - (own[day] ?? 0)), release: config.releaseDays.includes(day) }));
@@ -43,8 +46,15 @@ export async function downloads(token) {
 export async function visits(key, now = Date.now()) {
   if (now < Date.parse(config.countedFrom)) return { pages: 0, home: 0, plugin: 0, copies: 0, feedback: 0, plugins: [], sources: [], countries: [] };
   // One after another: GoatCounter allows four requests a second.
-  const read = (page, limit) => json(`${config.counter}/api/v0/stats/${page}?${new URLSearchParams({ start: `${config.countedFrom}T00:00:00Z`, limit: String(limit) })}`, { headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` } });
-  const { hits } = await read('hits', 100), refs = await read('toprefs', 10), places = await read('locations', 10);
+  const read = (page, limit, more = {}) => json(`${config.counter}/api/v0/stats/${page}?${new URLSearchParams({ start: `${config.countedFrom}T00:00:00Z`, limit: String(limit), ...more })}`, { headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` } });
+  const hits = [];
+  // One answer holds at most 100 paths. Three hold every page and event of the catalog several times over.
+  for (let part = 0, more = true; more && part < 3; part++) {
+    if (part) await new Promise(done => setTimeout(done, 300));
+    const answer = await read('hits', 100, part ? { exclude_paths: hits.map(hit => hit.path_id).join(',') } : {});
+    hits.push(...answer.hits); more = answer.more;
+  }
+  const refs = await read('toprefs', 10), places = await read('locations', 10);
   const sum = keep => hits.filter(keep).reduce((total, hit) => total + hit.count, 0);
   const named = stats => stats.map(({ name, count }) => ({ name, count })).filter(row => row.count > 0);
   return {

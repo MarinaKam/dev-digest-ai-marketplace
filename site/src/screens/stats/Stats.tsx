@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { serverSite } from '../../analytics';
 import { State } from '../../components/State';
 import { en } from '../../i18n/en';
@@ -18,20 +18,24 @@ function Rows({ rows }: { rows: Row[] }) {
 }
 export function Stats({ problem }: { problem: string | null }) {
   const [view, setView] = useState<View>({ state: 'loading' }), [failed, setFailed] = useState(false);
+  // Only the latest request may change the page, so a late answer cannot bring numbers back after sign-out.
+  const latest = useRef(0);
   const load = useCallback(async () => {
+    const request = ++latest.current;
     if (location.origin !== new URL(serverSite).origin) return setView({ state: 'moved' });
     setView({ state: 'loading' });
     try {
       const body = await (await fetch('/api/stats', { cache: 'no-store' })).json();
+      if (request !== latest.current) return;
       setView(body.state === 'ok' ? { state: 'ok', numbers: body } : ['signed-out', 'other', 'not-set-up'].includes(body.state) ? { state: body.state } : { state: 'retry' });
-    } catch { setView({ state: 'retry' }); }
+    } catch { if (request === latest.current) setView({ state: 'retry' }); }
   }, []);
   useEffect(() => { void load(); }, [load]);
   // A page restored by the Back button must ask again instead of showing old numbers.
   useEffect(() => { const back = (e: PageTransitionEvent) => { if (e.persisted) void load(); }; addEventListener('pageshow', back); return () => removeEventListener('pageshow', back); }, [load]);
   async function signOut() {
     setFailed(false);
-    try { if (!(await fetch('/api/stats/sign-out', { method: 'POST' })).ok) throw new Error(); setView({ state: 'signed-out' }); } catch { setFailed(true); }
+    try { if (!(await fetch('/api/stats/sign-out', { method: 'POST' })).ok) throw new Error(); latest.current++; setView({ state: 'signed-out' }); } catch { setFailed(true); }
   }
   if (view.state === 'loading') return <State title={text.loading} />;
   if (view.state === 'not-set-up') return <State title={text.notSetUp} />;
