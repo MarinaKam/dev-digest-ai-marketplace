@@ -47,5 +47,5 @@ export const en = {
   feedbackUrl: (plugin?: string) => `https://github.com/MarinaKam/dev-digest-ai-marketplace/issues/new?${new URLSearchParams({ template: 'feedback.yml', ...(plugin && { plugin }) })}`,
   visitsNote: 'Visits are counted without cookies.', visitsNoteLink: 'What is counted',
   visitsNoteUrl: 'https://github.com/MarinaKam/dev-digest-ai-marketplace/blob/main/docs/SITE-SPEC.md#8-visit-counting-and-feedback',
-  visitsOff: 'Visits from this browser are no longer counted.', visitsOn: 'Visits from this browser are counted again.', visitsOffTab: 'Visits are not counted until this tab is closed. This browser did not save the choice.',
+  visitsOff: 'Visits to this address from this browser are no longer counted.', visitsOn: 'Visits to this address from this browser are counted again.', visitsOffTab: 'Visits are not counted until this tab is closed. This browser did not save the choice.',
 };
