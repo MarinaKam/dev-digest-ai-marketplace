@@ -1,0 +1,58 @@
+// @vitest-environment-options {"url":"https://devdigest-marketplace.vercel.app/"}
+import { beforeEach, expect, it, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { serverSite } from '../../analytics';
+import { en } from '../../i18n/en';
+// @ts-expect-error The server module is plain JavaScript.
+import { config } from '../../../server/config.mjs';
+import { Stats, type Numbers } from './Stats';
+
+const numbers: Numbers = {
+  countedFrom: '2026-12-28',
+  downloads: { total: 52, days: [{ day: '2026-12-23', count: 472, release: true }, { day: '2026-12-24', count: 43, release: false }] },
+  visits: { pages: 9, home: 4, plugin: 3, copies: 2, feedback: 0, plugins: [{ name: 'research-tools', count: 2 }], sources: [{ name: '', count: 4 }], countries: [] },
+};
+let reply: ReturnType<typeof vi.fn>;
+const body = (value: object, ok = true) => ({ ok, json: async () => value });
+beforeEach(() => { reply = vi.fn(async () => body({ state: 'ok', ...numbers })); vi.stubGlobal('fetch', reply); });
+
+it('S25 uses the same address as the server part', () => expect(new URL(serverSite).origin).toBe(config.origin));
+it('S25 shows the numbers and hides them after sign-out', async () => {
+  render(<Stats problem={null} />);
+  expect(await screen.findByText('52')).toBeVisible();
+  expect(screen.getByText(en.stats.releaseDay)).toBeVisible(); expect(screen.getByText('research-tools')).toBeVisible(); expect(screen.getByText(en.stats.direct)).toBeVisible();
+  reply.mockResolvedValue(body({ state: 'signed-out' }));
+  await userEvent.click(screen.getByRole('button', { name: en.stats.signOut }));
+  expect(await screen.findByRole('link', { name: en.stats.signIn })).toHaveAttribute('href', '/api/stats/sign-in');
+  expect(screen.queryByText('52')).toBeNull();
+});
+it('S25 asks again when the Back button restores the page', async () => {
+  render(<Stats problem={null} />); await screen.findByText('52');
+  reply.mockResolvedValue(body({ state: 'signed-out' }));
+  dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+  expect(await screen.findByText(en.stats.signedOut)).toBeVisible(); expect(screen.queryByText('52')).toBeNull();
+});
+it('S25 a late answer does not bring the numbers back after sign-out', async () => {
+  let late = (_: unknown) => {}; render(<Stats problem={null} />); await screen.findByText('52');
+  reply.mockImplementationOnce(() => new Promise(done => { late = done; }));
+  for (let i = 0; i < 2; i++) dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+  await userEvent.click(await screen.findByRole('button', { name: en.stats.signOut })); await screen.findByText(en.stats.signedOut);
+  await act(async () => late(body({ state: 'ok', ...numbers }))); expect(screen.queryByText('52')).toBeNull();
+});
+it('S26 does not claim a sign-out that failed', async () => {
+  render(<Stats problem={null} />); await screen.findByText('52'); reply.mockResolvedValue(body({ state: 'retry' }, false));
+  await userEvent.click(screen.getByRole('button', { name: en.stats.signOut })); expect(await screen.findByRole('alert')).toHaveTextContent(en.stats.signOutFailed);
+});
+it('S26 says why the sign-in failed and ignores unknown reasons', async () => {
+  reply.mockResolvedValue(body({ state: 'signed-out' }));
+  const { unmount } = render(<Stats problem="other" />); expect(await screen.findByText(en.stats.problems.other)).toBeVisible(); unmount();
+  render(<Stats problem="constructor" />); expect(await screen.findByText(en.stats.signedOutHint)).toBeVisible();
+});
+it('S27 shows one source when the other is down', async () => {
+  reply.mockResolvedValue(body({ state: 'ok', ...numbers, downloads: null }));
+  render(<Stats problem={null} />); expect(await screen.findByText(en.stats.gitHubDown)).toBeVisible(); expect(screen.getByText('9')).toBeVisible();
+});
+it.each([['not-set-up', en.stats.notSetUp], ['retry', en.stats.retry]])('S26 handles %s', async (state, message) => {
+  reply.mockResolvedValue(body({ state }, false)); render(<Stats problem={null} />); expect(await screen.findByText(message)).toBeVisible();
+});
