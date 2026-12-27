@@ -1,0 +1,73 @@
+import { useEffect, useRef } from 'react';
+import { en } from './i18n/en';
+import type { Entry } from './types';
+import type { parseRoute } from './router';
+
+// The code is set in .github/workflows/pages.yml, so only the published build has one. Without it nothing is sent.
+const siteCode = () => (import.meta.env.VITE_GOATCOUNTER_CODE as string | undefined) ?? '';
+const publishedHost = 'marinakam.github.io';
+const optOutKey = 'catalog-visits';
+type Route = ReturnType<typeof parseRoute>;
+type Hit = { path: string; event?: boolean; referrer?: string };
+
+function optedOut() { try { return localStorage.getItem(optOutKey) === 'off'; } catch { return false; } }
+export function setCounting(on: boolean) { try { if (on) localStorage.removeItem(optOutKey); else localStorage.setItem(optOutKey, 'off'); return true; } catch { return false; } }
+
+export function enabled(code = siteCode()) {
+  return code !== '' && location.hostname === publishedHost && !navigator.webdriver && window.top === window.self && !optedOut();
+}
+
+// Built by hand instead of loading count.js: that script also sends location.search and the page title.
+export function hitUrl({ path, event = false, referrer = '' }: Hit, code = siteCode()) {
+  const query = new URLSearchParams({ p: path, t: path, s: String(window.screen.width), rnd: Math.random().toString(36).slice(2, 7) });
+  if (event) query.set('e', 'true');
+  if (referrer) query.set('r', referrer);
+  return `https://${code}.goatcounter.com/count?${query}`;
+}
+export function send(hit: Hit) {
+  if (!enabled()) return;
+  try { const url = hitUrl(hit); if (!navigator.sendBeacon?.(url)) new Image().src = url; } catch { /* counting must never affect the catalog */ }
+}
+
+// Only names that exist in the catalog leave the page, so a mistyped or crafted link is never reported.
+export function screenPath(route: Route, entries: Entry[]) {
+  switch (route.page) {
+    case 'home': return '/';
+    case 'search': case 'whats-new': case 'getting-started': return `/${route.page}`;
+    case 'plugin': return entries.some(e => e.kind === 'plugin' && e.name === route.id) ? `/plugin/${route.id}` : null;
+    case 'artifact': return entries.some(e => e.kind !== 'plugin' && e.id === route.id) ? `/artifact/${route.id}` : null;
+    default: return null;
+  }
+}
+export function copyEvent(command: string) {
+  if (command === en.marketplaceAdd) return 'copy-add-marketplace';
+  const plugin = command.match(/ plugin install ([\w-]+)@|^\/plugin install ([\w-]+)@/);
+  return plugin ? `copy-install-${plugin[1] ?? plugin[2]}` : null;
+}
+export function trackCopy(command: string) { const path = copyEvent(command); if (path) send({ path, event: true }); }
+export function linkEvent(href: string) {
+  if (href.startsWith(`${en.repository}/issues/new`)) return 'click-feedback';
+  return href === en.repository || href.startsWith(`${en.repository}/`) ? 'click-github' : null;
+}
+// Where the visit came from, without the query of that address. Moves inside the catalog are not a source.
+export function externalReferrer(referrer: string) {
+  try { const url = new URL(referrer), from = url.origin + url.pathname; return from.startsWith(location.origin + import.meta.env.BASE_URL) ? '' : from; } catch { return ''; }
+}
+
+export function useAnalytics(route: Route, entries?: Entry[]) {
+  const path = entries ? screenPath(route, entries) : null, first = useRef(true);
+  useEffect(() => {
+    if (!path) return;
+    send({ path, referrer: first.current ? externalReferrer(document.referrer) : '' });
+    first.current = false;
+  }, [path]);
+  useEffect(() => {
+    const click = (e: MouseEvent) => {
+      if (e.type === 'auxclick' && e.button !== 1) return;
+      const link = e.target instanceof Element ? e.target.closest('a') : null, event = link && linkEvent(link.href);
+      if (event) send({ path: event, event: true });
+    };
+    document.addEventListener('click', click); document.addEventListener('auxclick', click);
+    return () => { document.removeEventListener('click', click); document.removeEventListener('auxclick', click); };
+  }, []);
+}

@@ -1,0 +1,87 @@
+// @vitest-environment-options {"url":"https://marinakam.github.io/dev-digest-ai-marketplace/"}
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { copyEvent, enabled, externalReferrer, hitUrl, linkEvent, screenPath } from './analytics';
+import { App } from './App';
+import { parseRoute } from './router';
+import { en } from './i18n/en';
+import { catalog, entry } from './fixtures';
+
+const secret = 'zebra-secret-query';
+let beacon: ReturnType<typeof vi.fn>;
+const hits = () => beacon.mock.calls.map(([url]) => new URL(url as string).searchParams);
+const paths = () => hits().map(query => query.get('p'));
+beforeEach(() => {
+  localStorage.clear(); beacon = vi.fn(() => true); vi.stubEnv('VITE_GOATCOUNTER_CODE', 'code');
+  Object.defineProperty(navigator, 'sendBeacon', { value: beacon, configurable: true });
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: true, json: async () => url.endsWith('/index.json') ? { entries: catalog.entries } : url.endsWith('/releases.json') ? [] : url.endsWith('/stats.json') ? catalog.stats : { body: 'text' } })));
+});
+afterEach(() => vi.unstubAllEnvs());
+
+it('S19 maps only known screens, without search text', () => {
+  const entries = [entry()];
+  expect(screenPath(parseRoute(`#/search?q=${secret}`), entries)).toBe('/search');
+  expect(screenPath(parseRoute('#/'), entries)).toBe('/');
+  expect(screenPath(parseRoute(`#/plugin/${entries[0].name}`), entries)).toBe(`/plugin/${entries[0].name}`);
+  expect(screenPath(parseRoute(`#/plugin/${secret}`), entries)).toBeNull();
+  expect(screenPath(parseRoute(`#/${secret}`), entries)).toBeNull();
+  expect(screenPath(parseRoute('#/visits/off'), entries)).toBeNull();
+});
+it('S20 names copy events by plugin and ignores other commands', () => {
+  expect(copyEvent(en.marketplaceAdd)).toBe('copy-add-marketplace');
+  expect(copyEvent(en.installCommand('research-tools'))).toBe('copy-install-research-tools');
+  expect(copyEvent(en.projectInstallCommand('research-tools'))).toBe('copy-install-research-tools');
+  expect(copyEvent(en.updateCommand('research-tools'))).toBeNull();
+  expect(copyEvent(en.uninstallCommand('research-tools'))).toBeNull();
+});
+it('S20 tells feedback from other GitHub links', () => {
+  expect(linkEvent(en.feedbackUrl('research-tools'))).toBe('click-feedback');
+  expect(linkEvent(en.repository)).toBe('click-github');
+  expect(linkEvent('https://github.com/someone/else')).toBeNull();
+});
+it('S19 keeps the source address without its query and drops the catalog itself', () => {
+  expect(externalReferrer(`https://example.com/post?q=${secret}`)).toBe('https://example.com/post');
+  expect(externalReferrer(`${location.origin}${import.meta.env.BASE_URL}`)).toBe('');
+  expect(externalReferrer('')).toBe('');
+});
+it('S19 sends the path as the title', () => {
+  const url = new URL(hitUrl({ path: '/search' }, 'code'));
+  expect(url.host).toBe('code.goatcounter.com');
+  expect([...url.searchParams.keys()].sort()).toEqual(['p', 'rnd', 's', 't']);
+  expect(url.searchParams.get('t')).toBe('/search');
+});
+it('S19 counts each screen once and never sends the search text', async () => {
+  location.hash = '#/'; render(<App />);
+  await waitFor(() => expect(paths()).toEqual(['/']));
+  location.hash = `#/search?q=${secret}`; await waitFor(() => expect(paths()).toEqual(['/', '/search']));
+  location.hash = `#/search?q=${secret}&kind=plugin`; expect(await screen.findByText(en.noResults)).toBeVisible();
+  location.hash = `#/plugin/${secret}`; expect(await screen.findByText(en.notFound)).toBeVisible();
+  location.hash = '#/plugin/architecture-review'; await waitFor(() => expect(paths()).toEqual(['/', '/search', '/plugin/architecture-review']));
+  expect(JSON.stringify(beacon.mock.calls)).not.toContain(secret);
+});
+it('S20 S23 sends copy, feedback and GitHub events, and nothing for a failed copy', async () => {
+  const user = userEvent.setup(); location.hash = '#/plugin/architecture-review'; render(<App />);
+  document.addEventListener('click', e => { if ((e.target as Element).closest('a[href^=http]')) e.preventDefault(); });
+  const [add, install] = await screen.findAllByRole('button', { name: en.copyCommand }); beacon.mockClear();
+  vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('denied')).mockResolvedValue();
+  await user.click(add); expect(paths()).toEqual([]);
+  await user.click(add); await user.click(install); await user.click(screen.getByRole('link', { name: en.pluginFeedback })); await user.click(screen.getAllByRole('link', { name: en.github })[0]);
+  expect(paths()).toEqual(['copy-add-marketplace', 'copy-install-architecture-review', 'click-feedback', 'click-github']);
+  expect(hits().every(query => query.get('e') === 'true')).toBe(true);
+  expect(new URL((screen.getByRole('link', { name: en.pluginFeedback }) as HTMLAnchorElement).href).searchParams.get('plugin')).toBe('architecture-review');
+});
+it('S21 a throwing counter leaves the catalog usable', async () => {
+  beacon.mockImplementation(() => { throw new Error('blocked'); }); location.hash = '#/plugin/architecture-review'; render(<App />);
+  expect(await screen.findByRole('heading', { name: 'architecture-review' })).toBeVisible(); expect(beacon).toHaveBeenCalled();
+});
+it('S22 the visits link stops and resumes counting in this browser', async () => {
+  location.hash = '#/visits/off'; render(<App />); expect(await screen.findByText(en.visitsOff)).toBeVisible(); expect(enabled()).toBe(false);
+  location.hash = '#/'; expect(await screen.findByText(en.browse)).toBeVisible(); expect(beacon).not.toHaveBeenCalled();
+  location.hash = '#/visits/on'; expect(await screen.findByText(en.visitsOn)).toBeVisible(); expect(enabled()).toBe(true);
+});
+it('S21 is off without a site code and for automated browsers', () => {
+  expect(enabled()).toBe(true); expect(enabled('')).toBe(false);
+  Object.defineProperty(navigator, 'webdriver', { value: true, configurable: true }); expect(enabled()).toBe(false);
+  Reflect.deleteProperty(navigator, 'webdriver');
+});

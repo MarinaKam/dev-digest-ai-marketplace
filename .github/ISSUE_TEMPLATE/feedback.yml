@@ -1,0 +1,33 @@
+name: Feedback
+description: Tell us how a plugin worked for you
+title: 'Feedback: '
+body:
+  - type: markdown
+    attributes:
+      value: This issue is public. Please leave out passwords, keys, private code and private logs.
+  - type: input
+    id: plugin
+    attributes:
+      label: Which plugin did you try?
+      placeholder: sdd-engineering
+  - type: textarea
+    id: purpose
+    attributes:
+      label: What did you use it for?
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Did it work?
+      options:
+        - 'Yes'
+        - Partly
+        - 'No'
+        - I could not install it
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What should be better?

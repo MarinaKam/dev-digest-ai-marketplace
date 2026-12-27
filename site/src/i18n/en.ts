@@ -42,4 +42,9 @@ export const en = {
   stableAdd,
   repository: 'https://github.com/MarinaKam/dev-digest-ai-marketplace',
   footer: 'Built from the repository. Installed in Claude Code.', skip: 'Skip to content',
+  feedback: 'Leave feedback', pluginFeedback: 'Leave feedback about this plugin',
+  feedbackUrl: (plugin?: string) => `https://github.com/MarinaKam/dev-digest-ai-marketplace/issues/new?${new URLSearchParams({ template: 'feedback.yml', ...(plugin && { plugin }) })}`,
+  visitsNote: 'Visits are counted without cookies.', visitsNoteLink: 'What is counted',
+  visitsNoteUrl: 'https://github.com/MarinaKam/dev-digest-ai-marketplace/blob/main/docs/SITE-SPEC.md#8-visit-counting-and-feedback',
+  visitsOff: 'Visits from this browser are no longer counted.', visitsOn: 'Visits from this browser are counted again.', visitsNotSaved: 'This browser does not allow saving the choice.',
 };
