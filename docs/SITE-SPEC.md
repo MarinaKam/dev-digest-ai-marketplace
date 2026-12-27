@@ -2,7 +2,7 @@
 
 - Status: draft, before review
 - Scope: `site/`, `scripts/build-index.mjs`, `.github/workflows/pages.yml`
-- Look: dark first, navy and blue, Roboto and Roboto Mono, one gold action per screen. The page names its author and links to the portfolio.
+- Look: dark first, navy and blue, Roboto and Roboto Mono, one gold action per screen. The page names its author and links to the portfolio. The header mark and the tab icon are the author's own logo.
 
 ## 1. Purpose
 
