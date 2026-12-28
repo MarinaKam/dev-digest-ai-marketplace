@@ -1,8 +1,8 @@
 import { config } from './config.mjs';
 import { challenge, clearCookie, flowCookie, flowSeconds, randomText, readCookie, sameText, seal, sessionCookie, sessionSeconds, setCookie, unseal } from './session.mjs';
-import { downloads, exchangeCode, isOwner, Refused, revoke, visits } from './sources.mjs';
+import { downloads, exchangeCode, isOwner, NotExchanged, Refused, revoke, visits } from './sources.mjs';
 
-const secrets = () => ({ github: process.env.STATS_GITHUB_SECRET ?? '', counter: process.env.STATS_COUNTER_KEY ?? '' });
+const secrets = () => ({ github: (process.env.STATS_GITHUB_SECRET ?? '').trim(), counter: (process.env.STATS_COUNTER_KEY ?? '').trim() });
 const ready = () => Boolean(config.clientId && secrets().github && secrets().counter);
 function headers(cookies) { const all = new Headers({ 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' }); for (const cookie of cookies) all.append('set-cookie', cookie); return all; }
 function answer(status, body, ...cookies) { const all = headers(cookies); all.set('content-type', 'application/json'); return new Response(JSON.stringify(body), { status, headers: all }); }
@@ -29,7 +29,12 @@ export async function callback(request) {
     if (!await isOwner(token)) { await revoke(token, secret).catch(() => {}); return go(page('other'), done); }
     const life = Math.min(seconds, sessionSeconds);
     return go(page(), done, setCookie(sessionCookie, seal(sessionCookie, { token }, life, secret), life));
-  } catch { return go(page('failed'), done); }
+  } catch (error) {
+    // Only a fixed text goes to the log: no code, token or secret.
+    const reason = error instanceof NotExchanged ? error.message : 'GitHub did not answer as expected';
+    console.error(`stats sign-in failed: ${reason}`);
+    return go(page(reason === 'incorrect_client_credentials' ? 'secret' : 'failed'), done);
+  }
 }
 
 export async function stats(request) {

@@ -46,7 +46,7 @@ it('S26 does not claim a sign-out that failed', async () => {
 });
 it('S26 says why the sign-in failed and ignores unknown reasons', async () => {
   reply.mockResolvedValue(body({ state: 'signed-out' }));
-  const { unmount } = render(<Stats problem="other" />); expect(await screen.findByText(en.stats.problems.other)).toBeVisible(); unmount();
+  for (const problem of ['other', 'secret', 'failed']) { const { unmount } = render(<Stats problem={problem} />); const alert = await screen.findByRole('alert'); expect(alert).toBeVisible(); expect(alert).toHaveTextContent(en.stats.problems[problem]!); expect(screen.getByRole('heading')).toHaveTextContent(en.stats.signInFailed); unmount(); }
   render(<Stats problem="constructor" />); expect(await screen.findByText(en.stats.signedOutHint)).toBeVisible();
 });
 it('S27 shows one source when the other is down', async () => {
