@@ -49,7 +49,9 @@ export async function downloads(token) {
 export async function visits(key, now = Date.now()) {
   if (now < Date.parse(config.countedFrom)) return { pages: 0, home: 0, plugin: 0, copies: 0, feedback: 0, plugins: [], sources: [], countries: [] };
   // One after another: GoatCounter allows four requests a second.
-  const read = (page, limit, more = {}) => json(`${config.counter}/api/v0/stats/${page}?${new URLSearchParams({ start: `${config.countedFrom}T00:00:00Z`, limit: String(limit), ...more })}`, { headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` } });
+  const ask = (page, limit, more = {}) => json(`${config.counter}/api/v0/stats/${page}?${new URLSearchParams({ start: `${config.countedFrom}T00:00:00Z`, limit: String(limit), ...more })}`, { headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` } });
+  // The counter sometimes fails once, so one more try after a pause. A refused key is not tried again.
+  const read = (...what) => ask(...what).catch(async error => { if (error instanceof Refused) throw error; await new Promise(done => setTimeout(done, 1000)); return ask(...what); });
   const hits = [];
   // One answer holds at most 100 paths. Three hold every page and event of the catalog several times over.
   for (let part = 0, more = true; more && part < 3; part++) {

@@ -27,6 +27,11 @@ it('S25 shows the numbers and hides them after sign-out', async () => {
   expect(await screen.findByRole('link', { name: en.stats.signIn })).toHaveAttribute('href', '/api/stats/sign-in');
   expect(screen.queryByText('52')).toBeNull();
 });
+it('S27 the list of days starts with the first download', async () => {
+  const days = [{ day: '2026-12-21', count: 0, release: false }, ...numbers.downloads!.days, { day: '2026-12-25', count: 0, release: false }];
+  reply.mockResolvedValue(body({ state: 'ok', ...numbers, downloads: { total: 52, days } })); render(<Stats problem={null} />);
+  expect(await screen.findByText('Dec 23')).toBeVisible(); expect(screen.queryByText('Dec 21')).toBeNull(); expect(screen.getByText('Dec 25')).toBeVisible();
+});
 it('S25 asks again when the Back button restores the page', async () => {
   render(<Stats problem={null} />); await screen.findByText('52');
   reply.mockResolvedValue(body({ state: 'signed-out' }));

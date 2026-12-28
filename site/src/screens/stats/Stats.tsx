@@ -44,6 +44,7 @@ export function Stats({ problem }: { problem: string | null }) {
   const why = view.state === 'other' ? text.problems.other : problem && Object.hasOwn(text.problems, problem) ? text.problems[problem] : '';
   if (view.state !== 'ok') return <section className="state"><h1>{why ? text.signInFailed : text.signedOut}</h1>{why ? <p role="alert" className="problem">{why}</p> : <p>{text.signedOutHint}</p>}<a className="cta" href="/api/stats/sign-in">{text.signIn}</a></section>;
   const { downloads, visits, countedFrom } = view.numbers, most = Math.max(1, ...(downloads?.days ?? []).filter(row => !row.release).map(row => row.count));
+  const days = downloads?.days ?? [], since = days.findIndex(row => row.count > 0), shown = since < 0 ? [] : days.slice(since);
   return <>
     <div className="section-title"><h1>{text.title}</h1><button onClick={signOut}>{text.signOut}</button></div>
     <p>{text.private}</p>{failed && <p role="alert">{text.signOutFailed}</p>}
@@ -52,7 +53,7 @@ export function Stats({ problem }: { problem: string | null }) {
       <div className="number"><strong>{visits?.pages ?? '—'}</strong><span>{text.pages}</span><p>{text.pagesNote(day(countedFrom))}</p></div>
       <div className="number"><strong>{visits?.copies ?? '—'}</strong><span>{text.copies}</span><p>{text.copiesNote}</p></div>
     </div>
-    <section className="panel"><h2>{text.byDay}</h2>{!downloads ? <p>{text.gitHubDown}</p> : <><p>{text.byDayNote}</p>{downloads.days.length ? <dl className="days">{downloads.days.map(row => <div key={row.day}><dt>{day(row.day)}</dt><dd>{row.release ? <small>{text.releaseDay}</small> : <span className="bar" style={{ width: `${100 * row.count / most}%` }} />}</dd><dd>{row.count}</dd></div>)}</dl> : <p>{text.nothing}</p>}</>}</section>
+    <section className="panel"><h2>{text.byDay}</h2>{!downloads ? <p>{text.gitHubDown}</p> : <><p>{text.byDayNote}</p>{shown.length ? <dl className="days">{shown.map(row => <div key={row.day}><dt>{day(row.day)}</dt><dd>{row.release ? <small>{text.releaseDay}</small> : <span className="bar" style={{ width: `${100 * row.count / most}%` }} />}</dd><dd>{row.count}</dd></div>)}</dl> : <p>{text.nothing}</p>}</>}</section>
     {!visits ? <section className="panel" style={{ marginTop: 12 }}><p>{text.counterDown}</p></section> : <div className="panels">
       <section className="panel"><h2>{text.did}</h2><Rows rows={[{ name: text.home, count: visits.home }, { name: text.plugin, count: visits.plugin }, { name: text.copied, count: visits.copies }, { name: text.feedback, count: visits.feedback }]} /></section>
       <section className="panel"><h2>{text.wanted}</h2><Rows rows={visits.plugins} /></section>

@@ -117,6 +117,15 @@ test('S27 countries start on the same day as the visits, also in an American tim
   const start = calls.find(call => call.url.pathname.endsWith('/locations')).url.searchParams.get('start');
   for (const timeZone of ['America/Los_Angeles', 'Europe/Kyiv', 'UTC']) assert.equal(new Date(start).toLocaleDateString('en-CA', { timeZone }), config.countedFrom);
 });
+test('S27 a counter that fails once is asked again, a refused key is not, and the log says why', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-01-02T00:00:00Z') }); const log = t.mock.method(console, 'error', () => {});
+  const load = async () => (await (await stats(ask('/api/stats', session({ token }, 60, Date.now())))).json()).visits, good = github.hits, asked = () => calls.filter(call => call.url.pathname.endsWith('/hits')).length;
+  let first = true; github.hits = () => { if (first) { first = false; return reply({}, 500); } return good(); };
+  assert.equal((await load()).pages, 7); assert.equal(asked(), 2); assert.equal(log.mock.callCount(), 0);
+  calls = []; github.hits = () => reply({}, 401); assert.equal(await load(), null); assert.equal(asked(), 1);
+  github.hits = () => reply({}, 503); assert.equal(await load(), null); github.hits = () => { throw new Error(`private ${key}`); }; assert.equal(await load(), null);
+  assert.deepEqual(log.mock.calls.map(call => call.arguments[0]), ['Refused', 'status 503', 'Error'].map(reason => `stats: no answer from the counter: ${reason}`));
+});
 test('S27 reads the paths after the first hundred', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-01-02T00:00:00Z') });
   const first = Array.from({ length: 100 }, (_, i) => ({ path: `/artifact/${i}`, path_id: i + 1, event: false, count: 1 })); let part = 0;
