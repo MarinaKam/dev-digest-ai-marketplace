@@ -9,6 +9,8 @@ export const config = {
   counter: 'https://marie-kam.goatcounter.com',
   // Visits before this day are our own checks.
   countedFrom: '2026-12-28',
+  // That day begins in Los Angeles, the time zone of the counter's account. The counter keeps countries by whole days of that zone, so every visit number starts here.
+  countedStart: '2026-12-28T08:00:00Z',
   // Our own checks and releases cannot be told apart from downloads on this day.
   releaseDays: ['2026-12-23'],
   // How many copies of the repository one run of each workflow downloads.
