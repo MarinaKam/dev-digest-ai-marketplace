@@ -111,6 +111,12 @@ test('S26 sign-out is not claimed until GitHub confirms it', async () => {
   for (const broken of [() => reply({}, 500), () => { throw new Error('timeout'); }]) { github.withdraw = broken; const response = await leave(); assert.equal(response.status, 502); assert.equal(cookies(response)[sessionCookie], undefined); }
   github.withdraw = confirm; assert.equal((await leave()).status, 200); assert.equal((await stats(ask('/api/stats', cookie))).status, 401);
 });
+test('S27 countries start on the same day as the visits, also in an American time zone', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-01-02T00:00:00Z') });
+  await stats(ask('/api/stats', session({ token }, 60, Date.now())));
+  const start = calls.find(call => call.url.pathname.endsWith('/locations')).url.searchParams.get('start');
+  for (const timeZone of ['America/Los_Angeles', 'Europe/Kyiv', 'UTC']) assert.equal(new Date(start).toLocaleDateString('en-CA', { timeZone }), config.countedFrom);
+});
 test('S27 reads the paths after the first hundred', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-01-02T00:00:00Z') });
   const first = Array.from({ length: 100 }, (_, i) => ({ path: `/artifact/${i}`, path_id: i + 1, event: false, count: 1 })); let part = 0;

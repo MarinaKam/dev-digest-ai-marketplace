@@ -57,7 +57,8 @@ export async function visits(key, now = Date.now()) {
     const answer = await read('hits', 100, part ? { exclude_paths: hits.map(hit => hit.path_id).join(',') } : {});
     hits.push(...answer.hits); more = answer.more;
   }
-  const refs = await read('toprefs', 10), places = await read('locations', 10);
+  // GoatCounter keeps countries by whole days of the account's time zone. Midnight UTC is still the day before in America, noon is the same day there.
+  const refs = await read('toprefs', 10), places = await read('locations', 10, { start: `${config.countedFrom}T12:00:00Z` });
   const sum = keep => hits.filter(keep).reduce((total, hit) => total + hit.count, 0);
   const named = stats => stats.map(({ name, count }) => ({ name, count })).filter(row => row.count > 0);
   return {
