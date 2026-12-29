@@ -47,17 +47,20 @@ export async function downloads(token) {
 }
 
 export async function visits(key, now = Date.now()) {
-  if (now < Date.parse(config.countedFrom)) return { pages: 0, home: 0, plugin: 0, copies: 0, feedback: 0, plugins: [], sources: [], countries: [] };
-  // One after another: GoatCounter allows four requests a second.
-  const read = (page, limit, more = {}) => json(`${config.counter}/api/v0/stats/${page}?${new URLSearchParams({ start: `${config.countedFrom}T00:00:00Z`, limit: String(limit), ...more })}`, { headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` } });
-  const hits = [];
+  if (now < Date.parse(config.countedStart)) return { pages: 0, home: 0, plugin: 0, copies: 0, feedback: 0, plugins: [], sources: [], countries: [] };
+  const pause = time => new Promise(done => setTimeout(done, time));
+  const ask = (page, limit, more = {}) => json(`${config.counter}/api/v0/stats/${page}?${new URLSearchParams({ start: config.countedStart, limit: String(limit), ...more })}`, { headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` } });
+  // The counter sometimes fails once, so one more try after a pause. A refused key is not tried again.
+  const read = (...what) => ask(...what).catch(async error => { if (error instanceof Refused) throw error; await pause(1000); return ask(...what); });
+  const hits = [], gap = 300; // GoatCounter allows four requests a second.
   // One answer holds at most 100 paths. Three hold every page and event of the catalog several times over.
   for (let part = 0, more = true; more && part < 3; part++) {
-    if (part) await new Promise(done => setTimeout(done, 300));
+    if (part) await pause(gap);
     const answer = await read('hits', 100, part ? { exclude_paths: hits.map(hit => hit.path_id).join(',') } : {});
     hits.push(...answer.hits); more = answer.more;
   }
-  const refs = await read('toprefs', 10), places = await read('locations', 10);
+  await pause(gap); const refs = await read('toprefs', 10);
+  await pause(gap); const places = await read('locations', 10);
   const sum = keep => hits.filter(keep).reduce((total, hit) => total + hit.count, 0);
   const named = stats => stats.map(({ name, count }) => ({ name, count })).filter(row => row.count > 0);
   return {

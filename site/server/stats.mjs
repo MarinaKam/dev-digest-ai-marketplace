@@ -44,8 +44,9 @@ export async function stats(request) {
   // GitHub confirms the account every time, before any number is read, so a withdrawn access ends at once.
   try { if (!await isOwner(session.token)) return answer(403, { state: 'other' }, clearCookie(sessionCookie)); }
   catch (error) { return error instanceof Refused ? answer(401, { state: 'signed-out' }, clearCookie(sessionCookie)) : answer(502, { state: 'retry' }); }
-  const orNull = promise => promise.catch(() => null);
-  const [fromGitHub, fromCounter] = await Promise.all([orNull(downloads(session.token)), orNull(visits(counter))]);
+  // The log gets the status or the kind of the error, never its text.
+  const orNull = (name, promise) => promise.catch(error => { console.error(`stats: no answer from ${name}: ${/^status \d{3}$/.test(error.message) ? error.message : error.constructor.name}`); return null; });
+  const [fromGitHub, fromCounter] = await Promise.all([orNull('GitHub', downloads(session.token)), orNull('the counter', visits(counter))]);
   return answer(200, { state: 'ok', countedFrom: config.countedFrom, downloads: fromGitHub, visits: fromCounter });
 }
 
