@@ -30,9 +30,9 @@ it('S25 shows the numbers and hides them after sign-out', async () => {
 it('S27 leads with what people did and shows downloads last, without a total', async () => {
   const days = [...numbers.downloads!.days, { day: '2026-12-25', count: 5, release: false }];
   reply.mockResolvedValue(body({ state: 'ok', ...numbers, downloads: { days } })); const { container } = render(<Stats problem={null} />); await screen.findByText('43');
-  expect([...container.querySelectorAll('.number span')].map(item => item.textContent)).toEqual([en.stats.pages, en.stats.copies]);
+  expect([...container.querySelectorAll('.number')].map(card => [card.querySelector('span')!.textContent, card.querySelector('strong')!.textContent])).toEqual([[en.stats.pages, '9'], [en.stats.copies, '2']]);
   expect(screen.getAllByRole('heading').at(-1)).toHaveTextContent(en.stats.byDay); expect(screen.getByText(en.stats.byDayNote)).toBeVisible();
-  for (const total of ['48', '520']) expect(screen.queryByText(total)).toBeNull();
+  expect(container.textContent).not.toMatch(/48|520/);
 });
 it('S27 the list of days starts with the first download', async () => {
   const days = [{ day: '2026-12-21', count: 0, release: false }, ...numbers.downloads!.days, { day: '2026-12-25', count: 0, release: false }];
@@ -64,6 +64,10 @@ it('S26 says why the sign-in failed and ignores unknown reasons', async () => {
 it('S27 shows one source when the other is down', async () => {
   reply.mockResolvedValue(body({ state: 'ok', ...numbers, downloads: null }));
   render(<Stats problem={null} />); expect(await screen.findByText(en.stats.gitHubDown)).toBeVisible(); expect(screen.getByText('9')).toBeVisible();
+});
+it('S27 shows the downloads when the visit counter is down', async () => {
+  reply.mockResolvedValue(body({ state: 'ok', ...numbers, visits: null }));
+  render(<Stats problem={null} />); expect(await screen.findByText(en.stats.counterDown)).toBeVisible(); expect(screen.getByText('43')).toBeVisible(); expect(screen.getAllByText('—')).toHaveLength(2);
 });
 it.each([['not-set-up', en.stats.notSetUp], ['retry', en.stats.retry]])('S26 handles %s', async (state, message) => {
   reply.mockResolvedValue(body({ state }, false)); render(<Stats problem={null} />); expect(await screen.findByText(message)).toBeVisible();
