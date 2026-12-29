@@ -6,7 +6,7 @@ import { en } from '../../i18n/en';
 type Row = { name: string; count: number };
 export type Numbers = {
   countedFrom: string;
-  downloads: { total: number; days: { day: string; count: number; release: boolean }[] } | null;
+  downloads: { days: { day: string; count: number; release: boolean }[] } | null;
   visits: { pages: number; home: number; plugin: number; copies: number; feedback: number; plugins: Row[]; sources: Row[]; countries: Row[] } | null;
 };
 type View = { state: 'loading' | 'moved' | 'signed-out' | 'other' | 'not-set-up' | 'retry' } | { state: 'ok'; numbers: Numbers };
@@ -49,16 +49,15 @@ export function Stats({ problem }: { problem: string | null }) {
     <div className="section-title"><h1>{text.title}</h1><button onClick={signOut}>{text.signOut}</button></div>
     <p>{text.private}</p>{failed && <p role="alert">{text.signOutFailed}</p>}
     <div className="numbers">
-      <div className="number"><strong>{downloads?.total ?? '—'}</strong><span>{text.downloads}</span><p>{text.downloadsNote}</p></div>
       <div className="number"><strong>{visits?.pages ?? '—'}</strong><span>{text.pages}</span><p>{text.pagesNote(day(countedFrom))}</p></div>
       <div className="number"><strong>{visits?.copies ?? '—'}</strong><span>{text.copies}</span><p>{text.copiesNote}</p></div>
     </div>
-    <section className="panel"><h2>{text.byDay}</h2>{!downloads ? <p>{text.gitHubDown}</p> : <><p>{text.byDayNote}</p>{shown.length ? <dl className="days">{shown.map(row => <div key={row.day}><dt>{day(row.day)}</dt><dd>{row.release ? <small>{text.releaseDay}</small> : <span className="bar" style={{ width: `${100 * row.count / most}%` }} />}</dd><dd>{row.count}</dd></div>)}</dl> : <p>{text.nothing}</p>}</>}</section>
-    {!visits ? <section className="panel" style={{ marginTop: 12 }}><p>{text.counterDown}</p></section> : <div className="panels">
+    {!visits ? <section className="panel"><p>{text.counterDown}</p></section> : <div className="panels">
       <section className="panel"><h2>{text.did}</h2><Rows rows={[{ name: text.home, count: visits.home }, { name: text.plugin, count: visits.plugin }, { name: text.copied, count: visits.copies }, { name: text.feedback, count: visits.feedback }]} /></section>
       <section className="panel"><h2>{text.wanted}</h2><Rows rows={visits.plugins} /></section>
       <section className="panel"><h2>{text.sources}</h2><Rows rows={visits.sources} /></section>
       <section className="panel"><h2>{text.countries}</h2><Rows rows={visits.countries} /></section>
     </div>}
+    <section className="panel last"><h2>{text.byDay}</h2>{!downloads ? <p>{text.gitHubDown}</p> : <><p>{text.byDayNote}</p>{shown.length ? <dl className="days">{shown.map(row => <div key={row.day}><dt>{day(row.day)}</dt><dd>{row.release ? <small>{text.releaseDay}</small> : <span className="bar" style={{ width: `${100 * row.count / most}%` }} />}</dd><dd>{row.count}</dd></div>)}</dl> : <p>{text.nothing}</p>}</>}</section>
   </>;
 }
