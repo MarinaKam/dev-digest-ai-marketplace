@@ -85,10 +85,10 @@ test('S25 GitHub confirms the owner before any number is read', async () => {
     assert.equal(cookies(response)[sessionCookie], status === 502 ? undefined : '');
   }
 });
-test('S27 our checks and the release day are not in the total', async () => {
+test('S27 our checks are left out and the release day is marked', async () => {
   const response = await stats(ask('/api/stats', session())), body = await response.json();
   assert.equal(response.headers.get('cache-control'), 'no-store');
-  assert.deepEqual(body.downloads, { total: 40, days: [{ day: '2026-12-23', count: 512, release: true }, { day: '2026-12-24', count: 40, release: false }, { day: '2026-12-25', count: 0, release: false }] });
+  assert.deepEqual(body.downloads, { days: [{ day: '2026-12-23', count: 512, release: true }, { day: '2026-12-24', count: 40, release: false }, { day: '2026-12-25', count: 0, release: false }] });
   assert.ok(!JSON.stringify(body).includes(token) && !JSON.stringify(body).includes(key));
   for (const call of calls) if (JSON.stringify(call.options.headers).includes(key)) assert.equal(call.url.origin, config.counter);
 });
@@ -100,7 +100,7 @@ test('S27 counts visits, copies and sources', async t => {
 test('S27 one source that is down does not hide the other', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-01-02T00:00:00Z') });
   github.clones = () => reply({}, 403); let body = await (await stats(ask('/api/stats', session({ token }, 60, Date.now())))).json(); assert.equal(body.downloads, null); assert.equal(body.visits.home, 4);
-  github.clones = () => reply({ clones: [] }); github.hits = () => reply({}, 429); body = await (await stats(ask('/api/stats', session({ token }, 60, Date.now())))).json(); assert.equal(body.visits, null); assert.deepEqual(body.downloads, { total: 0, days: [] });
+  github.clones = () => reply({ clones: [] }); github.hits = () => reply({}, 429); body = await (await stats(ask('/api/stats', session({ token }, 60, Date.now())))).json(); assert.equal(body.visits, null); assert.deepEqual(body.downloads, { days: [] });
 });
 test('S26 sign-out withdraws the token and works only from the site', async () => {
   assert.equal((await signOut(ask('/api/stats/sign-out', session(), { method: 'POST', headers: { origin: 'https://evil.example' } }))).status, 403); assert.equal(calls.length, 0);

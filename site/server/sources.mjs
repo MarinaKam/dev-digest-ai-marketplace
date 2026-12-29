@@ -42,8 +42,7 @@ export async function downloads(token) {
     for (const run of runs) if (run.conclusion !== 'cancelled') { const day = run.created_at.slice(0, 10); own[day] = (own[day] ?? 0) + (config.checkouts[run.path] ?? 0) * (run.run_attempt ?? 1); }
     if (!runs.length || page * 100 >= total) break;
   }
-  const rows = days.map(({ day, all }) => ({ day, count: Math.max(0, all - (own[day] ?? 0)), release: config.releaseDays.includes(day) }));
-  return { total: rows.filter(row => !row.release).reduce((sum, row) => sum + row.count, 0), days: rows };
+  return { days: days.map(({ day, all }) => ({ day, count: Math.max(0, all - (own[day] ?? 0)), release: config.releaseDays.includes(day) })) };
 }
 
 export async function visits(key, now = Date.now()) {
