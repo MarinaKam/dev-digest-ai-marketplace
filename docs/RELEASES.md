@@ -2,7 +2,7 @@
 
 Status: sdd-engineering 1.1.2 is released (tag below). Four live eval runs passed for it; it has not been installed from the public marketplace yet.
 Version 1.1.1 was installed from the public marketplace on 2026-12-23; it has no behavior eval run of its own.
-The three dependency plugins remain at their exact HEAD content and version 1.0.0.
+The NOTICE-only patches sdd-engineering 1.1.3 and 1.0.1 of the three dependency plugins are not tagged yet.
 Historical 1.1.0 release evidence follows; hosted installation, workflow, update and stable rollback rehearsed on
 2026-12-22 local time (2026-12-23 UTC). The consumer returned to the current catalog at 1.1.0 and was later updated to 1.1.1.
 See [release evidence](#evidence) and the [hosted rehearsal](#hosted-rehearsal-evidence).

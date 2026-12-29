@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.3 - 2026-12-29
+
+- Point the source link in NOTICE to the public upstream repository; the fork it named is private now.
+
 ## 1.1.2 - 2026-12-23
 
 - Always start both run-plan reviewers after tasks finish, recording new check failures for the post-review fix loop, passing unavailable checks as not-verified evidence and reporting affected acceptance criteria.
